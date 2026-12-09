@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import API from "../services/api";
 import orderService from "../services/orderService";
 import productService from "../services/productService";
 
@@ -19,35 +20,49 @@ export default function AdminDashboard() {
   useEffect(() => {
     const loadDashboard = async () => {
       try {
-        const [products, orders] = await Promise.all([
-          productService.getAllProducts(),
-          orderService.getAllOrders()
-        ]);
-
-        const productList = Array.isArray(products)
-          ? products
-          : products.content || [];
-
-        const orderList = Array.isArray(orders)
-          ? orders
-          : orders.content || [];
-
-        const revenue = orderList
-          .filter(order => order.status === "DELIVERED")
-          .reduce((total, order) => total + Number(order.totalAmount || 0), 0);
+        const response = await API.get("/admin/dashboard");
+        const dashboard = response.data?.data || response.data;
 
         setStats({
-          customers: new Set(orderList.map(order => order.customerId)).size,
-          products: productList.length,
-          quotations: 0,
-          orders: orderList.length,
-          revenue
+          customers: dashboard.totalCustomers ?? 0,
+          products: dashboard.totalProducts ?? 0,
+          quotations: dashboard.totalQuotations ?? 0,
+          orders: dashboard.totalOrders ?? 0,
+          revenue: dashboard.revenue ?? 0
         });
 
-        setRecentOrders(orderList.slice(0, 5));
+        setRecentOrders(Array.isArray(dashboard.recentOrders) ? dashboard.recentOrders : []);
+      } catch (dashboardError) {
+        try {
+          const [products, orders] = await Promise.all([
+            productService.getAllProducts(),
+            orderService.getAllOrders()
+          ]);
 
-      } catch (error) {
-        console.error("Dashboard loading failed:", error);
+          const productList = Array.isArray(products)
+            ? products
+            : products.content || [];
+
+          const orderList = Array.isArray(orders)
+            ? orders
+            : orders.content || [];
+
+          const revenue = orderList
+            .filter(order => order.status === "DELIVERED")
+            .reduce((total, order) => total + Number(order.totalAmount || 0), 0);
+
+          setStats({
+            customers: new Set(orderList.map(order => order.customerId)).size,
+            products: productList.length,
+            quotations: 0,
+            orders: orderList.length,
+            revenue
+          });
+
+          setRecentOrders(orderList.slice(0, 5));
+        } catch (error) {
+          console.error("Dashboard loading failed:", dashboardError, error);
+        }
       } finally {
         setLoading(false);
       }

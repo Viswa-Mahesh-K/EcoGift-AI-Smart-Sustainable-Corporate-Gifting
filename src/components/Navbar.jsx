@@ -1,18 +1,54 @@
 
-import React, { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
+import authService from "../services/authService";
 
 export default function Navbar({ cartCount = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(() => authService.isLoggedIn());
+  const [currentUser, setCurrentUser] = useState(() => authService.getCurrentUser());
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setLoggedIn(authService.isLoggedIn());
+    setCurrentUser(authService.getCurrentUser());
+  }, [location]);
+
+  useEffect(() => {
+    const syncAuth = () => {
+      setLoggedIn(authService.isLoggedIn());
+      setCurrentUser(authService.getCurrentUser());
+    };
+    window.addEventListener("storage", syncAuth);
+    return () => window.removeEventListener("storage", syncAuth);
+  }, []);
 
   const closeMenu = () => setMenuOpen(false);
+
+  const handleLogout = () => {
+    authService.logout();
+    setLoggedIn(false);
+    setCurrentUser(null);
+    closeMenu();
+    navigate("/login");
+  };
 
   const links = [
     { name: "Home", path: "/" },
     { name: "Products", path: "/products" },
     { name: "AI Recommendations", path: "/recommendations" },
     { name: "Build a Hamper", path: "/hamper-builder" },
-    { name: "My Orders", path: "/orders" }
+    ...(loggedIn
+      ? [
+          { name: "My Hampers", path: "/my-hamper" },
+          { name: "Quotations", path: "/quotations" },
+          { name: "My Orders", path: "/orders" },
+          ...(currentUser?.role === "ADMIN"
+            ? [{ name: "Admin", path: "/admin/dashboard" }]
+            : [])
+        ]
+      : [{ name: "My Orders", path: "/orders" }])
   ];
 
   return (
@@ -245,13 +281,32 @@ export default function Navbar({ cartCount = 0 }) {
               )}
             </Link>
 
-            <Link to="/login" className="eco-login">
-              Login
-            </Link>
+            {loggedIn ? (
+              <>
+                <Link to="/profile" className="eco-login" onClick={closeMenu}>
+                  {currentUser?.name || "Profile"}
+                </Link>
 
-            <Link to="/register" className="eco-register">
-              Get Started
-            </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="eco-register"
+                  style={{ border: "none", cursor: "pointer" }}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="eco-login" onClick={closeMenu}>
+                  Login
+                </Link>
+
+                <Link to="/register" className="eco-register" onClick={closeMenu}>
+                  Get Started
+                </Link>
+              </>
+            )}
 
             <button
               className="eco-menu-btn"

@@ -19,8 +19,12 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await authService.login(form);
-      navigate("/");
+      const data = await authService.login(form);
+      if (data?.user?.role === "ADMIN") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/");
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Check your details.");
     } finally {

@@ -52,6 +52,7 @@ function App() {
   <Route path="/admin/dashboard" element={<AdminDashboard />} />
   <Route path="/admin/products" element={<ManageProducts />} />
   <Route path="/admin/orders" element={<ManageOrders />} />
+  <Route path="/admin/quotations" element={<Quotations />} />
 
   <Route path="*" element={<h1>404 - Page Not Found</h1>} />
 </Routes>

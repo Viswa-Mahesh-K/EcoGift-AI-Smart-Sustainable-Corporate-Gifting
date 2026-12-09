@@ -1,0 +1,49 @@
+import { Router } from "express";
+import { body, param } from "express-validator";
+import {
+  cancelOrder,
+  getMyOrders,
+  getOrderById,
+  placeOrder,
+  trackOrder
+} from "../controllers/orderController.js";
+import { authenticate } from "../middleware/authMiddleware.js";
+import { validateRequest } from "../middleware/validateMiddleware.js";
+
+const router = Router();
+
+router.use(authenticate);
+
+const orderIdValidation = [
+  param("id").isMongoId().withMessage("Invalid order ID format.")
+];
+
+const placeOrderValidation = [
+  body("quotationId")
+    .notEmpty()
+    .withMessage("quotationId is required.")
+    .isMongoId()
+    .withMessage("Invalid quotationId format."),
+  body("deliveryAddress")
+    .trim()
+    .notEmpty()
+    .withMessage("deliveryAddress is required.")
+    .isLength({ min: 5, max: 500 })
+    .withMessage("deliveryAddress must be between 5 and 500 characters."),
+  body("deliveryDate")
+    .optional({ values: "falsy" })
+    .isISO8601()
+    .withMessage("deliveryDate must be a valid ISO-8601 date.")
+];
+
+// Keep /my and /my-orders before /:id
+router.get("/my", getMyOrders);
+router.get("/my-orders", getMyOrders);
+router.post("/", placeOrderValidation, validateRequest, placeOrder);
+
+router.get("/:id", orderIdValidation, validateRequest, getOrderById);
+router.get("/:id/track", orderIdValidation, validateRequest, trackOrder);
+router.put("/:id/cancel", orderIdValidation, validateRequest, cancelOrder);
+router.patch("/:id/cancel", orderIdValidation, validateRequest, cancelOrder);
+
+export default router;
