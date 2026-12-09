@@ -5,6 +5,11 @@ import { Company, User } from "../models/index.js";
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const normalizeRole = (role) => {
+  const upper = String(role || "").toUpperCase();
+  return upper === "CUSTOMER" ? "BUYER" : upper;
+};
+
 const signAuthToken = (user) => {
   const jwtSecret = process.env.JWT_SECRET;
   if (!jwtSecret) {
@@ -14,7 +19,7 @@ const signAuthToken = (user) => {
   return jwt.sign(
     {
       id: String(user._id),
-      role: user.role,
+      role: normalizeRole(user.role),
       email: user.email
     },
     jwtSecret,
@@ -41,7 +46,7 @@ const findOrCreateCompanyByName = async (companyName) => {
 
 /**
  * POST /api/auth/register
- * Register a new corporate customer account (always assigned CUSTOMER role).
+ * Public registration for BUYER accounts (never allows ADMIN or SELLER elevation).
  */
 export const register = async (req, res) => {
   const { name, email, password, companyName = "", phone = "" } = req.body;
@@ -59,10 +64,11 @@ export const register = async (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     password: hashedPassword,
-    role: "CUSTOMER",
+    role: "BUYER",
     companyId: company ? company._id : null,
     companyName: company ? company.companyName : companyName.trim(),
-    phone: phone.trim()
+    phone: phone.trim(),
+    isActive: true
   });
 
   const userJson = user.toJSON();
@@ -70,7 +76,7 @@ export const register = async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: "Account registered successfully.",
+    message: "Buyer account registered successfully.",
     token,
     user: userJson,
     data: {
@@ -81,7 +87,65 @@ export const register = async (req, res) => {
 };
 
 /**
- * Shared credential verification for customer and admin login.
+ * POST /api/auth/register/seller
+ * Public registration for SELLER accounts (admin approval governs product publishing).
+ */
+export const registerSeller = async (req, res) => {
+  const {
+    name,
+    businessName,
+    email,
+    password,
+    phone = "",
+    gstin = "",
+    payoutDetails = {}
+  } = req.body;
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const existingUser = await User.findOne({ email: normalizedEmail });
+  if (existingUser) {
+    throw new AppError("An account with this email already exists.", 409);
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const storeName = (businessName || "").trim() || `${name.trim()} Store`;
+
+  const user = await User.create({
+    name: name.trim(),
+    email: normalizedEmail,
+    password: hashedPassword,
+    role: "SELLER",
+    businessName: storeName,
+    companyName: storeName,
+    gstin: gstin.trim().toUpperCase(),
+    phone: phone.trim(),
+    isActive: true,
+    payoutDetails: {
+      accountHolderName: (payoutDetails.accountHolderName || name).trim(),
+      upiId: (payoutDetails.upiId || "").trim(),
+      bankName: (payoutDetails.bankName || "").trim(),
+      bankAccountLast4: (payoutDetails.bankAccountLast4 || "").trim().slice(-4),
+      ifscCode: (payoutDetails.ifscCode || "").trim().toUpperCase()
+    }
+  });
+
+  const userJson = user.toJSON();
+  const token = signAuthToken(user);
+
+  res.status(201).json({
+    success: true,
+    message: "Seller account registered successfully.",
+    token,
+    user: userJson,
+    data: {
+      token,
+      user: userJson
+    }
+  });
+};
+
+/**
+ * Shared credential verification for BUYER, SELLER, and ADMIN login.
  */
 const authenticateCredentials = async (email, password) => {
   const normalizedEmail = email.trim().toLowerCase();
@@ -89,6 +153,10 @@ const authenticateCredentials = async (email, password) => {
 
   if (!user) {
     throw new AppError("Invalid email or password.", 401);
+  }
+
+  if (user.isActive === false) {
+    throw new AppError("This account has been deactivated. Contact administrator.", 403);
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -101,7 +169,7 @@ const authenticateCredentials = async (email, password) => {
 
 /**
  * POST /api/auth/login
- * Authenticate a customer or admin and return a JWT token.
+ * Common login endpoint authenticating ADMIN, SELLER, or BUYER and returning role + JWT.
  */
 export const login = async (req, res) => {
   const { email, password } = req.body;
@@ -130,7 +198,7 @@ export const adminLogin = async (req, res) => {
   const { email, password } = req.body;
   const user = await authenticateCredentials(email, password);
 
-  if (user.role !== "ADMIN") {
+  if (normalizeRole(user.role) !== "ADMIN") {
     throw new AppError("Access denied. Administrator credentials required.", 403);
   }
 
@@ -151,7 +219,7 @@ export const adminLogin = async (req, res) => {
 
 /**
  * GET /api/auth/me | GET /api/auth/profile
- * Return the authenticated user's profile (including linked company details if present).
+ * Return the authenticated user's profile.
  */
 export const getProfile = async (req, res) => {
   const user = await User.findById(req.user._id).populate("companyId");
@@ -180,7 +248,7 @@ export const getProfile = async (req, res) => {
  * Update the authenticated user's own profile details.
  */
 export const updateProfile = async (req, res) => {
-  const { name, phone, companyName } = req.body;
+  const { name, phone, companyName, businessName, gstin, payoutDetails } = req.body;
   const user = await User.findById(req.user._id);
 
   if (!user) {
@@ -195,10 +263,27 @@ export const updateProfile = async (req, res) => {
     user.phone = phone.trim();
   }
 
-  if (typeof companyName === "string" && companyName.trim()) {
+  if (typeof gstin === "string") {
+    user.gstin = gstin.trim().toUpperCase();
+  }
+
+  if (typeof businessName === "string" && businessName.trim()) {
+    user.businessName = businessName.trim();
+    user.companyName = businessName.trim();
+  } else if (typeof companyName === "string" && companyName.trim()) {
     const company = await findOrCreateCompanyByName(companyName);
     user.companyId = company._id;
     user.companyName = company.companyName;
+  }
+
+  if (payoutDetails && typeof payoutDetails === "object") {
+    user.payoutDetails = {
+      accountHolderName: String(payoutDetails.accountHolderName || user.payoutDetails?.accountHolderName || "").trim(),
+      upiId: String(payoutDetails.upiId || user.payoutDetails?.upiId || "").trim(),
+      bankName: String(payoutDetails.bankName || user.payoutDetails?.bankName || "").trim(),
+      bankAccountLast4: String(payoutDetails.bankAccountLast4 || user.payoutDetails?.bankAccountLast4 || "").trim().slice(-4),
+      ifscCode: String(payoutDetails.ifscCode || user.payoutDetails?.ifscCode || "").trim().toUpperCase()
+    };
   }
 
   await user.save();

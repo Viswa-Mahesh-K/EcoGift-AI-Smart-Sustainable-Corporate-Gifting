@@ -1,8 +1,21 @@
 import mongoose from "mongoose";
 import { createSchemaOptions } from "./schemaOptions.js";
 
+export const PRODUCT_APPROVAL_STATUSES = ["PENDING", "APPROVED", "REJECTED"];
+
 const productSchema = new mongoose.Schema(
   {
+    sellerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      index: true
+    },
+    sellerName: {
+      type: String,
+      trim: true,
+      default: "EcoGifts Official"
+    },
     categoryId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Category",
@@ -32,10 +45,36 @@ const productSchema = new mongoose.Schema(
       required: [true, "Product price is required"],
       min: [0, "Price cannot be negative"]
     },
+    originalPrice: {
+      type: Number,
+      min: [0, "Original price cannot be negative"],
+      default: null
+    },
+    brand: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: ""
+    },
+    rating: {
+      type: Number,
+      min: [0, "Rating must be between 0 and 5"],
+      max: [5, "Rating must be between 0 and 5"],
+      default: 4.8
+    },
+    reviewCount: {
+      type: Number,
+      min: [0, "Review count cannot be negative"],
+      default: 45
+    },
     imageUrl: {
       type: String,
       trim: true,
       default: ""
+    },
+    images: {
+      type: [String],
+      default: []
     },
     material: {
       type: String,
@@ -54,6 +93,28 @@ const productSchema = new mongoose.Schema(
       default: true,
       index: true
     },
+    approvalStatus: {
+      type: String,
+      enum: PRODUCT_APPROVAL_STATUSES,
+      default: "APPROVED",
+      uppercase: true,
+      index: true
+    },
+    rejectionReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: ""
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    approvedAt: {
+      type: Date,
+      default: null
+    },
     isActive: {
       type: Boolean,
       default: true,
@@ -61,14 +122,21 @@ const productSchema = new mongoose.Schema(
     }
   },
   createSchemaOptions((_doc, ret) => {
-    // Frontend compatibility aliases
-    ret.image = ret.imageUrl;
+    const primaryImage =
+      ret.imageUrl || (Array.isArray(ret.images) && ret.images[0]) || "";
+    ret.image = primaryImage;
+    ret.images =
+      Array.isArray(ret.images) && ret.images.length > 0
+        ? ret.images
+        : primaryImage
+          ? [primaryImage]
+          : [];
     ret.ecoFriendly = ret.isEcoFriendly;
   })
 );
 
 productSchema.index({ name: "text", description: "text", material: "text", category: "text" });
-productSchema.index({ price: 1, isActive: 1 });
+productSchema.index({ price: 1, isActive: 1, approvalStatus: 1 });
 
 const Product = mongoose.model("Product", productSchema);
 

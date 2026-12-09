@@ -1,263 +1,347 @@
-
-import React, { useEffect, useState } from "react";
-import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
 
-export default function Navbar({ cartCount = 0 }) {
+export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loggedIn, setLoggedIn] = useState(() => authService.isLoggedIn());
-  const [currentUser, setCurrentUser] = useState(() => authService.getCurrentUser());
-  const location = useLocation();
+  const [, setAuthTick] = useState(0);
+  const { cartSummary, showToast } = useStore();
+  useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    setLoggedIn(authService.isLoggedIn());
-    setCurrentUser(authService.getCurrentUser());
-  }, [location]);
-
-  useEffect(() => {
-    const syncAuth = () => {
-      setLoggedIn(authService.isLoggedIn());
-      setCurrentUser(authService.getCurrentUser());
-    };
+    const syncAuth = () => setAuthTick((t) => t + 1);
     window.addEventListener("storage", syncAuth);
     return () => window.removeEventListener("storage", syncAuth);
   }, []);
+
+  const loggedIn = authService.isLoggedIn();
+  const currentUser = authService.getCurrentUser();
 
   const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
     authService.logout();
-    setLoggedIn(false);
-    setCurrentUser(null);
+    setAuthTick((t) => t + 1);
     closeMenu();
+    showToast("Signed out successfully", "info");
     navigate("/login");
   };
 
+  const role = currentUser?.role;
   const links = [
     { name: "Home", path: "/" },
     { name: "Products", path: "/products" },
-    { name: "AI Recommendations", path: "/recommendations" },
-    { name: "Build a Hamper", path: "/hamper-builder" },
-    ...(loggedIn
+    ...(role === "SELLER"
       ? [
-          { name: "My Hampers", path: "/my-hamper" },
-          { name: "Quotations", path: "/quotations" },
-          { name: "My Orders", path: "/orders" },
-          ...(currentUser?.role === "ADMIN"
-            ? [{ name: "Admin", path: "/admin/dashboard" }]
-            : [])
+          { name: "Seller Hub", path: "/seller/dashboard" },
+          { name: "My Products", path: "/seller/products" },
+          { name: "Seller Orders", path: "/seller/orders" },
+          { name: "Earnings", path: "/seller/earnings" }
         ]
-      : [{ name: "My Orders", path: "/orders" }])
+      : role === "ADMIN"
+        ? [
+            { name: "Admin", path: "/admin/dashboard" },
+            { name: "Approvals", path: "/admin/approvals" },
+            { name: "Payouts", path: "/admin/payouts" },
+            { name: "Orders", path: "/admin/orders" }
+          ]
+        : [
+            { name: "AI Advisor", path: "/recommendations" },
+            { name: "Hamper Studio", path: "/hamper-builder" },
+            ...(loggedIn
+              ? [
+                  { name: "Wishlist", path: "/wishlist" },
+                  { name: "Quotations", path: "/quotations" },
+                  { name: "My Orders", path: "/orders" }
+                ]
+              : [{ name: "My Orders", path: "/orders" }])
+          ])
   ];
 
   return (
     <>
       <style>{`
-        .eco-navbar {
+        .promo-strip {
+          background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 50%, #2563eb 100%);
+          color: #f8fafc;
+          font-size: 12px;
+          font-weight: 600;
+          padding: 8px 5%;
+          text-align: center;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .promo-strip-pill {
+          background: linear-gradient(135deg, #f97316, #fb923c);
+          color: #ffffff;
+          padding: 3px 10px;
+          border-radius: 999px;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+        }
+
+        .lux-navbar {
           position: sticky;
           top: 0;
           z-index: 1000;
           width: 100%;
-          background: rgba(255,255,255,0.96);
-          backdrop-filter: blur(14px);
-          border-bottom: 1px solid #e8eee7;
-          font-family: Inter, Arial, sans-serif;
+          background: rgba(253, 251, 247, 0.88);
+          backdrop-filter: blur(18px);
+          border-bottom: 1px solid rgba(79, 70, 229, 0.12);
         }
 
-        .eco-nav-container {
+        .lux-nav-container {
           max-width: 1320px;
-          min-height: 78px;
-          margin: auto;
+          min-height: 76px;
+          margin: 0 auto;
           padding: 0 5%;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 25px;
+          gap: 18px;
         }
 
-        .eco-logo {
+        .lux-logo {
           display: flex;
           align-items: center;
-          gap: 10px;
+          gap: 11px;
           text-decoration: none;
-          color: #174b35;
           flex-shrink: 0;
         }
 
-        .eco-logo-icon {
+        .lux-logo-badge {
           width: 42px;
           height: 42px;
           border-radius: 13px;
-          background: #e8f3e9;
+          background: linear-gradient(135deg, #1e1b4b, #4f46e5);
+          color: #ffffff;
           display: grid;
           place-items: center;
-          font-size: 25px;
+          font-size: 20px;
+          box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
         }
 
-        .eco-logo-text {
-          font-size: 21px;
+        .lux-logo-text {
+          font-family: var(--font-display);
+          font-size: 22px;
           font-weight: 800;
-          letter-spacing: -0.8px;
+          color: var(--navy);
+          letter-spacing: -0.03em;
         }
 
-        .eco-logo-text span {
-          color: #72a66e;
+        .lux-logo-text span {
+          background: linear-gradient(135deg, #2563eb, #f97316);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
         }
 
-        .eco-nav-links {
+        .lux-nav-links {
           display: flex;
           align-items: center;
-          gap: 27px;
+          gap: 20px;
         }
 
-        .eco-nav-links a {
+        .lux-nav-links a {
           text-decoration: none;
-          color: #58675e;
+          color: var(--text-muted);
           font-size: 13px;
-          font-weight: 600;
-          transition: 0.2s;
+          font-weight: 700;
           white-space: nowrap;
+          padding: 6px 2px;
+          position: relative;
+          transition: color 0.2s ease;
         }
 
-        .eco-nav-links a:hover,
-        .eco-nav-links a.active {
-          color: #237448;
+        .lux-nav-links a::after {
+          content: "";
+          position: absolute;
+          left: 0;
+          bottom: 0;
+          width: 0;
+          height: 2.5px;
+          border-radius: 99px;
+          background: linear-gradient(90deg, #2563eb, #f97316);
+          transition: width 0.25s ease;
         }
 
-        .eco-nav-actions {
+        .lux-nav-links a:hover,
+        .lux-nav-links a.active {
+          color: var(--navy);
+        }
+
+        .lux-nav-links a:hover::after,
+        .lux-nav-links a.active::after {
+          width: 100%;
+        }
+
+        .lux-nav-actions {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 10px;
+          flex-shrink: 0;
         }
 
-        .eco-cart {
+        .lux-cart-btn {
           position: relative;
-          text-decoration: none;
-          color: #234c37;
-          font-size: 21px;
-          padding: 8px;
-        }
-
-        .eco-cart-count {
-          position: absolute;
-          top: 0;
-          right: 0;
-          min-width: 17px;
-          height: 17px;
-          border-radius: 50%;
-          background: #e4a84c;
-          color: white;
-          font-size: 10px;
-          display: grid;
-          place-items: center;
-        }
-
-        .eco-login {
-          text-decoration: none;
-          color: #28563b;
-          font-size: 13px;
-          font-weight: 700;
-          padding: 11px 16px;
-        }
-
-        .eco-register {
-          background: #215d3d;
-          color: white;
-          text-decoration: none;
-          padding: 12px 19px;
-          border-radius: 9px;
-          font-size: 13px;
-          font-weight: 700;
-          transition: 0.25s;
-        }
-
-        .eco-register:hover {
-          background: #16472d;
-          transform: translateY(-2px);
-        }
-
-        .eco-menu-btn {
-          display: none;
-          border: none;
-          background: #edf5ed;
-          color: #215d3d;
-          font-size: 24px;
           width: 42px;
           height: 42px;
-          border-radius: 9px;
+          border-radius: 12px;
+          background: var(--lavender-bg);
+          border: 1px solid var(--border-soft);
+          color: var(--deep-purple);
+          display: grid;
+          place-items: center;
+          text-decoration: none;
+          font-size: 19px;
+          transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .lux-cart-btn:hover {
+          transform: translateY(-2px);
+          background: var(--lavender);
+        }
+
+        .lux-cart-badge {
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          min-width: 20px;
+          height: 20px;
+          padding: 0 5px;
+          border-radius: 999px;
+          background: linear-gradient(135deg, #f97316, #ea580c);
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 800;
+          display: grid;
+          place-items: center;
+          box-shadow: 0 4px 10px rgba(249, 115, 22, 0.35);
+        }
+
+        .lux-user-pill {
+          text-decoration: none;
+          padding: 9px 14px;
+          border-radius: 11px;
+          background: #ffffff;
+          border: 1px solid var(--border);
+          color: var(--navy);
+          font-size: 13px;
+          font-weight: 700;
+          transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .lux-user-pill:hover {
+          border-color: var(--indigo);
+          background: var(--lavender-bg);
+        }
+
+        .lux-cta-btn {
+          padding: 10px 16px;
+          border-radius: 11px;
+          border: none;
+          background: linear-gradient(135deg, #f97316, #ea580c);
+          color: #ffffff;
+          font-size: 13px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: pointer;
+          box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .lux-cta-btn:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 10px 22px rgba(249, 115, 22, 0.38);
+        }
+
+        .lux-menu-btn {
+          display: none;
+          width: 42px;
+          height: 42px;
+          border-radius: 11px;
+          border: 1px solid var(--border);
+          background: #ffffff;
+          color: var(--navy);
+          font-size: 20px;
           cursor: pointer;
         }
 
-        @media(max-width: 1050px) {
-          .eco-nav-links {
-            gap: 15px;
-          }
+        .lux-mobile-auth {
+          display: none;
+        }
 
-          .eco-nav-links a {
-            font-size: 12px;
+        @media (max-width: 1120px) {
+          .lux-nav-links {
+            gap: 13px;
+          }
+          .lux-nav-links a {
+            font-size: 12.5px;
           }
         }
 
-        @media(max-width: 850px) {
-          .eco-menu-btn {
-            display: block;
+        @media (max-width: 920px) {
+          .lux-menu-btn {
+            display: grid;
+            place-items: center;
           }
 
-          .eco-nav-links {
+          .lux-nav-links {
             display: none;
             position: absolute;
-            top: 78px;
+            top: 76px;
             left: 0;
             width: 100%;
-            padding: 20px 6%;
-            background: white;
-            border-bottom: 1px solid #e8eee7;
+            padding: 20px 6% 24px;
+            background: rgba(253, 251, 247, 0.98);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border);
             flex-direction: column;
             align-items: flex-start;
-            gap: 20px;
+            gap: 14px;
+            box-shadow: var(--shadow-md);
           }
 
-          .eco-nav-links.open {
+          .lux-nav-links.open {
             display: flex;
           }
 
-          .eco-nav-actions {
-            gap: 7px;
-          }
-
-          .eco-login {
+          .lux-user-pill {
             display: none;
           }
-        }
 
-        @media(max-width: 480px) {
-          .eco-nav-container {
-            padding: 0 4%;
-          }
-
-          .eco-logo-text {
-            font-size: 18px;
-          }
-
-          .eco-register {
-            padding: 10px 12px;
-            font-size: 11px;
+          .lux-mobile-auth {
+            display: flex;
+            gap: 10px;
+            padding-top: 8px;
           }
         }
       `}</style>
 
-      <header className="eco-navbar">
-        <div className="eco-nav-container">
+      <div className="promo-strip">
+        <span className="promo-strip-pill">New Season</span>
+        <span>
+          Save up to 12% on Bulk Corporate Hampers + Instant Gemini AI Product Curation
+        </span>
+      </div>
 
-          <Link to="/" className="eco-logo" onClick={closeMenu}>
-            <div className="eco-logo-icon">🌿</div>
-            <div className="eco-logo-text">
+      <header className="lux-navbar">
+        <div className="lux-nav-container">
+          <Link to="/" className="lux-logo" onClick={closeMenu}>
+            <div className="lux-logo-badge">✦</div>
+            <div className="lux-logo-text">
               Eco<span>Gifts</span>
             </div>
           </Link>
 
-          <nav className={`eco-nav-links ${menuOpen ? "open" : ""}`}>
+          <nav className={`lux-nav-links ${menuOpen ? "open" : ""}`}>
             {links.map((link) => (
               <NavLink
                 key={link.path}
@@ -268,55 +352,80 @@ export default function Navbar({ cartCount = 0 }) {
                 {link.name}
               </NavLink>
             ))}
+
+            <div className="lux-mobile-auth">
+              {loggedIn ? (
+                <Link to="/profile" className="btn btn-outline" onClick={closeMenu}>
+                  {currentUser?.name || "My Profile"}
+                </Link>
+              ) : (
+                <Link to="/login" className="btn btn-outline" onClick={closeMenu}>
+                  Login
+                </Link>
+              )}
+            </div>
           </nav>
 
-          <div className="eco-nav-actions">
-
-            <Link to="/hamper-builder" className="eco-cart">
-              🛍️
-              {cartCount > 0 && (
-                <span className="eco-cart-count">
-                  {cartCount}
-                </span>
+          <div className="lux-nav-actions">
+            <Link to="/cart" className="lux-cart-btn" aria-label="Gift Cart">
+              🛒
+              {cartSummary.itemCount > 0 && (
+                <span className="lux-cart-badge">{cartSummary.itemCount}</span>
               )}
             </Link>
 
             {loggedIn ? (
               <>
-                <Link to="/profile" className="eco-login" onClick={closeMenu}>
+                <Link
+                  to={role === "SELLER" ? "/seller/profile" : "/profile"}
+                  className="lux-user-pill"
+                  onClick={closeMenu}
+                >
                   {currentUser?.name || "Profile"}
+                  {role && (
+                    <span
+                      style={{
+                        marginLeft: 6,
+                        padding: "2px 7px",
+                        borderRadius: 999,
+                        fontSize: 10,
+                        fontWeight: 800,
+                        background: "var(--lavender)",
+                        color: "var(--purple)"
+                      }}
+                    >
+                      {role}
+                    </span>
+                  )}
                 </Link>
-
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="eco-register"
-                  style={{ border: "none", cursor: "pointer" }}
+                  className="lux-cta-btn"
                 >
                   Logout
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="eco-login" onClick={closeMenu}>
+                <Link to="/login" className="lux-user-pill" onClick={closeMenu}>
                   Login
                 </Link>
-
-                <Link to="/register" className="eco-register" onClick={closeMenu}>
+                <Link to="/register" className="lux-cta-btn" onClick={closeMenu}>
                   Get Started
                 </Link>
               </>
             )}
 
             <button
-              className="eco-menu-btn"
-              onClick={() => setMenuOpen(!menuOpen)}
+              type="button"
+              className="lux-menu-btn"
+              onClick={() => setMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation"
               aria-expanded={menuOpen}
             >
               {menuOpen ? "✕" : "☰"}
             </button>
-
           </div>
         </div>
       </header>

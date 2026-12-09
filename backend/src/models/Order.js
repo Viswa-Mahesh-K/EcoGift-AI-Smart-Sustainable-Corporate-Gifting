@@ -11,12 +11,19 @@ export const ORDER_STATUSES = [
   "CANCELLED"
 ];
 
+export const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "REFUNDED"];
+
 const orderItemSchema = new mongoose.Schema(
   {
     productId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Product",
       required: true
+    },
+    sellerId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null
     },
     productName: {
       type: String,
@@ -53,8 +60,7 @@ const orderSchema = new mongoose.Schema(
     quotationId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Quotation",
-      required: [true, "Approved quotation ID is required"],
-      unique: true
+      default: null
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -84,10 +90,43 @@ const orderSchema = new mongoose.Schema(
         message: "Order must contain at least one item"
       }
     },
+    subtotal: {
+      type: Number,
+      min: 0,
+      default: 0
+    },
+    discount: {
+      type: Number,
+      min: 0,
+      default: 0
+    },
+    taxAmount: {
+      type: Number,
+      min: 0,
+      default: 0
+    },
     totalAmount: {
       type: Number,
       required: true,
       min: [0, "Total amount cannot be negative"]
+    },
+    paymentStatus: {
+      type: String,
+      enum: PAYMENT_STATUSES,
+      default: "PENDING",
+      uppercase: true,
+      index: true
+    },
+    paymentMethod: {
+      type: String,
+      enum: ["RAZORPAY", "INVOICE"],
+      default: "RAZORPAY",
+      uppercase: true
+    },
+    paymentId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Payment",
+      default: null
     },
     status: {
       type: String,
@@ -98,7 +137,6 @@ const orderSchema = new mongoose.Schema(
     }
   },
   createSchemaOptions((_doc, ret) => {
-    // Frontend compatibility fields (MyOrders.jsx, Manageorders.jsx, AdminDashboard.jsx)
     ret.customerId = ret.userId ? String(ret.userId) : undefined;
     ret.orderDate = ret.createdAt;
     ret.quantity = Array.isArray(ret.items)
@@ -107,8 +145,14 @@ const orderSchema = new mongoose.Schema(
   })
 );
 
+// Prevent duplicate orders from the same quotation while allowing direct cart orders (quotationId: null)
+orderSchema.index(
+  { quotationId: 1 },
+  { unique: true, partialFilterExpression: { quotationId: { $type: "objectId" } } }
+);
 orderSchema.index({ userId: 1, createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ "items.sellerId": 1, createdAt: -1 });
 
 const Order = mongoose.model("Order", orderSchema);
 

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { body, param } from "express-validator";
 import {
   cancelOrder,
+  checkoutDirectOrder,
   getMyOrders,
   getOrderById,
   placeOrder,
@@ -36,9 +37,33 @@ const placeOrderValidation = [
     .withMessage("deliveryDate must be a valid ISO-8601 date.")
 ];
 
-// Keep /my and /my-orders before /:id
+const checkoutValidation = [
+  body("items")
+    .isArray({ min: 1 })
+    .withMessage("items must be a non-empty array."),
+  body("items.*.productId")
+    .notEmpty()
+    .isMongoId()
+    .withMessage("Each item requires a valid productId."),
+  body("items.*.quantity")
+    .isInt({ min: 1 })
+    .withMessage("Each item quantity must be at least 1."),
+  body("deliveryAddress")
+    .trim()
+    .notEmpty()
+    .withMessage("deliveryAddress is required.")
+    .isLength({ min: 5, max: 500 })
+    .withMessage("deliveryAddress must be between 5 and 500 characters."),
+  body("deliveryDate")
+    .optional({ values: "falsy" })
+    .isISO8601()
+    .withMessage("deliveryDate must be a valid ISO-8601 date.")
+];
+
+// Keep /my, /my-orders and /checkout before /:id
 router.get("/my", getMyOrders);
 router.get("/my-orders", getMyOrders);
+router.post("/checkout", checkoutValidation, validateRequest, checkoutDirectOrder);
 router.post("/", placeOrderValidation, validateRequest, placeOrder);
 
 router.get("/:id", orderIdValidation, validateRequest, getOrderById);

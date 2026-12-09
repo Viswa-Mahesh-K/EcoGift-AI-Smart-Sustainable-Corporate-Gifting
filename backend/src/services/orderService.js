@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { AppError } from "../middleware/errorMiddleware.js";
-import { InventoryMovement, Order, Quotation } from "../models/index.js";
+import { Cart, InventoryMovement, Notification, Order, Product, Quotation } from "../models/index.js";
 import {
   consumeReservedStock,
   releaseReservedStock,
   reserveStockForOrder
 } from "./inventoryService.js";
+import { calculateQuotationPricing } from "./pricingService.js";
 
 const CANCELLABLE_STATUSES = new Set(["PENDING", "APPROVED", "CONFIRMED"]);
 const FULFILLED_STATUSES = new Set(["SHIPPED", "DELIVERED"]);
@@ -71,8 +72,14 @@ export const createOrderFromQuotation = async ({
         );
       }
 
+      const productDocs = await Product.find({
+        _id: { $in: quotation.items.map((i) => i.productId) }
+      }).session(session);
+      const sellerMap = new Map(productDocs.map((p) => [String(p._id), p.sellerId || null]));
+
       const orderItems = quotation.items.map((item) => ({
         productId: item.productId,
+        sellerId: sellerMap.get(String(item.productId)) || null,
         productName: item.productName,
         quantity: item.quantity,
         unitPrice: item.unitPrice,
@@ -89,7 +96,11 @@ export const createOrderFromQuotation = async ({
             deliveryAddress: String(deliveryAddress).trim(),
             deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
             items: orderItems,
+            subtotal: quotation.subtotal || quotation.grandTotal,
+            discount: quotation.discount || 0,
+            taxAmount: quotation.taxAmount || 0,
             totalAmount: quotation.grandTotal,
+            paymentStatus: "PENDING",
             status: "PENDING"
           }
         ],
@@ -101,6 +112,124 @@ export const createOrderFromQuotation = async ({
         orderId: order._id,
         session
       });
+
+      createdOrder = order;
+    });
+
+    return createdOrder;
+  } finally {
+    await session.endSession();
+  }
+};
+
+/**
+ * Create a direct storefront order from cart items (reserves stock atomically,
+ * computes bulk discounts + GST from live DB prices, clears DB Cart if present).
+ */
+export const createDirectOrder = async ({
+  user,
+  items = [],
+  deliveryAddress,
+  deliveryDate = null,
+  paymentMethod = "RAZORPAY"
+}) => {
+  if (!Array.isArray(items) || !items.length) {
+    throw new AppError("At least one product item is required to checkout.", 400);
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    let createdOrder;
+
+    await session.withTransaction(async () => {
+      // Consolidate duplicate product IDs
+      const qtyMap = new Map();
+      for (const entry of items) {
+        const pid = String(entry.productId || entry.id || "").trim();
+        const qty = parseInt(entry.quantity, 10);
+        if (!mongoose.Types.ObjectId.isValid(pid)) {
+          throw new AppError("Invalid product ID in checkout items.", 400);
+        }
+        if (!qty || qty < 1) {
+          throw new AppError("Item quantity must be at least 1.", 400);
+        }
+        qtyMap.set(pid, (qtyMap.get(pid) || 0) + qty);
+      }
+
+      const productIds = Array.from(qtyMap.keys());
+      const products = await Product.find({
+        _id: { $in: productIds },
+        isActive: true,
+        approvalStatus: "APPROVED"
+      }).session(session);
+
+      if (products.length !== productIds.length) {
+        throw new AppError("One or more products are unavailable or unapproved.", 400);
+      }
+
+      const productMap = new Map(products.map((p) => [String(p._id), p]));
+      const orderItems = productIds.map((pid) => {
+        const prod = productMap.get(pid);
+        const quantity = qtyMap.get(pid);
+        const unitPrice = Number(prod.price);
+        return {
+          productId: prod._id,
+          sellerId: prod.sellerId || null,
+          productName: prod.name,
+          quantity,
+          unitPrice,
+          totalPrice: Number((unitPrice * quantity).toFixed(2))
+        };
+      });
+
+      const pricing = calculateQuotationPricing(orderItems);
+
+      const [order] = await Order.create(
+        [
+          {
+            orderNumber: generateOrderNumber(),
+            quotationId: null,
+            userId: user._id,
+            customerName: user.name,
+            deliveryAddress: String(deliveryAddress).trim(),
+            deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
+            items: orderItems,
+            subtotal: pricing.subtotal,
+            discount: pricing.discount,
+            taxAmount: pricing.taxAmount,
+            totalAmount: pricing.grandTotal,
+            paymentStatus: "PENDING",
+            paymentMethod: String(paymentMethod || "RAZORPAY").toUpperCase(),
+            status: "PENDING"
+          }
+        ],
+        { session }
+      );
+
+      await reserveStockForOrder({
+        items: orderItems,
+        orderId: order._id,
+        session
+      });
+
+      await Cart.findOneAndUpdate(
+        { userId: user._id },
+        { $set: { items: [] } },
+        { session }
+      );
+
+      await Notification.create(
+        [
+          {
+            userId: user._id,
+            title: "Order Created",
+            message: `Order ${order.orderNumber} (₹${order.totalAmount.toFixed(2)}) has been created.`,
+            type: "ORDER",
+            relatedId: String(order._id)
+          }
+        ],
+        { session }
+      );
 
       createdOrder = order;
     });

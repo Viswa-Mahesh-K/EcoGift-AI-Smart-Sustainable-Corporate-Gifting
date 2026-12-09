@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { body, param, query } from "express-validator";
-import { uploadSingleImage } from "../config/cloudinary.js";
+import { uploadMultipleImages } from "../config/cloudinary.js";
 import {
   createProduct,
   deleteProduct,
   getAllProducts,
   getProductById,
+  resubmitProduct,
   searchProducts,
   updateProduct,
   uploadProductImage
@@ -21,7 +22,7 @@ const router = Router();
  */
 const optionalImageUpload = (req, res, next) => {
   if (req.is("multipart/form-data")) {
-    return uploadSingleImage(req, res, next);
+    return uploadMultipleImages(req, res, next);
   }
   return next();
 };
@@ -32,7 +33,7 @@ const productIdValidation = [
 
 const listProductsValidation = [
   query("page").optional().isInt({ min: 1 }).withMessage("page must be a positive integer."),
-  query("limit").optional().isInt({ min: 1, max: 100 }).withMessage("limit must be between 1 and 100."),
+  query("limit").optional().isInt({ min: 1, max: 500 }).withMessage("limit must be between 1 and 500."),
   query("minPrice").optional().isFloat({ min: 0 }).withMessage("minPrice cannot be negative."),
   query("maxPrice").optional().isFloat({ min: 0 }).withMessage("maxPrice cannot be negative.")
 ];
@@ -98,18 +99,18 @@ router.get("/", listProductsValidation, validateRequest, getAllProducts);
 router.get("/search", listProductsValidation, validateRequest, searchProducts);
 router.get("/:id", productIdValidation, validateRequest, getProductById);
 
-// Admin product & image management endpoints
+// Admin & Seller product & image management endpoints
 router.post(
   "/upload",
   authenticate,
-  authorizeRoles("ADMIN"),
-  uploadSingleImage,
+  authorizeRoles("ADMIN", "SELLER"),
+  uploadMultipleImages,
   uploadProductImage
 );
 router.post(
   "/",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles("ADMIN", "SELLER"),
   optionalImageUpload,
   createProductValidation,
   validateRequest,
@@ -118,16 +119,24 @@ router.post(
 router.put(
   "/:id",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles("ADMIN", "SELLER"),
   optionalImageUpload,
   updateProductValidation,
   validateRequest,
   updateProduct
 );
+router.patch(
+  "/:id/resubmit",
+  authenticate,
+  authorizeRoles("SELLER", "ADMIN"),
+  productIdValidation,
+  validateRequest,
+  resubmitProduct
+);
 router.delete(
   "/:id",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles("ADMIN", "SELLER"),
   productIdValidation,
   validateRequest,
   deleteProduct

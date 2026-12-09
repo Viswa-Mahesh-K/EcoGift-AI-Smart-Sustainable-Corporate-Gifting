@@ -1,8 +1,13 @@
+const normalizeRole = (role) => {
+  const upper = String(role || "").toUpperCase();
+  return upper === "CUSTOMER" ? "BUYER" : upper;
+};
+
 /**
- * Restrict route access to users holding one of the permitted roles.
+ * Restrict route access to users holding one of the permitted roles (ADMIN, SELLER, BUYER).
  */
 export const authorizeRoles = (...allowedRoles) => {
-  const normalizedAllowed = allowedRoles.map((role) => String(role).toUpperCase());
+  const normalizedAllowed = allowedRoles.map(normalizeRole);
 
   return (req, res, next) => {
     if (!req.user) {
@@ -12,7 +17,7 @@ export const authorizeRoles = (...allowedRoles) => {
       });
     }
 
-    const userRole = String(req.user.role || "").toUpperCase();
+    const userRole = normalizeRole(req.user.role);
     if (!normalizedAllowed.includes(userRole)) {
       return res.status(403).json({
         success: false,

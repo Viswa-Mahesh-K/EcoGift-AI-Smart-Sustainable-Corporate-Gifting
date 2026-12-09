@@ -6,13 +6,16 @@ import { formatDbError, testConnection } from "./config/db.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import authRoutes from "./routes/authRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import buyerRoutes from "./routes/buyerRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import hamperRoutes from "./routes/hamperRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import paymentRoutes from "./routes/paymentRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import quotationRoutes from "./routes/quotationRoutes.js";
 import recommendationRoutes from "./routes/recommendationRoutes.js";
+import sellerRoutes from "./routes/sellerRoutes.js";
 
 const app = express();
 
@@ -125,6 +128,9 @@ app.use("/api/ai/recommendations", recommendationRoutes);
 app.use("/api/hampers", hamperRoutes);
 app.use("/api/quotations", quotationRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/payments", paymentRoutes);
+app.use("/api/seller", sellerRoutes);
+app.use("/api/buyer", buyerRoutes);
 app.use("/api/admin", adminRoutes);
 
 // 404 & Centralized Error Handling Middleware (must be registered last)

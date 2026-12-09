@@ -1,10 +1,11 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
 
 export default function Login() {
   const navigate = useNavigate();
+  const { showToast } = useStore();
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,8 +21,12 @@ export default function Login() {
 
     try {
       const data = await authService.login(form);
-      if (data?.user?.role === "ADMIN") {
+      const role = data?.user?.role;
+      showToast(`Welcome back, ${data?.user?.name || "Partner"}!`, "success");
+      if (role === "ADMIN") {
         navigate("/admin/dashboard");
+      } else if (role === "SELLER") {
+        navigate("/seller/dashboard");
       } else {
         navigate("/");
       }
@@ -33,37 +38,129 @@ export default function Login() {
   };
 
   return (
-    <main className="auth-page">
+    <main className="page-shell" style={{ display: "grid", placeItems: "center", minHeight: "76vh" }}>
       <style>{`
-        .auth-page { min-height: 75vh; display:grid; place-items:center; padding:30px 15px; background:#f3f7f2; font-family:Arial; }
-        .auth-card { width:100%; max-width:410px; background:white; padding:32px; border-radius:14px; box-shadow:0 8px 30px #173d2012; }
-        .auth-card h2 { color:#205c3b; margin-top:0; }
-        .auth-card input { width:100%; box-sizing:border-box; padding:13px; margin:8px 0 17px; border:1px solid #d5e1d7; border-radius:7px; }
-        .auth-card button { width:100%; padding:13px; background:#23734a; color:white; border:0; border-radius:7px; cursor:pointer; }
-        .auth-card a { color:#23734a; }
-        .error { color:#c0392b; }
+        .auth-shell {
+          width: 100%;
+          max-width: 940px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          background: #ffffff;
+          border-radius: 28px;
+          overflow: hidden;
+          border: 1px solid var(--border);
+          box-shadow: var(--shadow-lg);
+        }
+
+        .auth-visual {
+          background: linear-gradient(155deg, #0f172a 0%, #1e1b4b 60%, #2563eb 100%);
+          color: #ffffff;
+          padding: 40px;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+
+        .auth-visual img {
+          width: 100%;
+          aspect-ratio: 16 / 10;
+          object-fit: cover;
+          border-radius: 18px;
+          margin-top: 20px;
+          border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .auth-form-pane {
+          padding: 44px 40px;
+        }
+
+        .auth-field {
+          width: 100%;
+          padding: 13px 15px;
+          margin: 8px 0 18px;
+          border-radius: 12px;
+          border: 1.5px solid var(--border);
+          background: var(--cream);
+          font-size: 14px;
+        }
+
+        @media (max-width: 780px) {
+          .auth-shell {
+            grid-template-columns: 1fr;
+          }
+          .auth-visual {
+            display: none;
+          }
+        }
       `}</style>
 
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h2>Welcome Back</h2>
-        <p>Sign in to your EcoGifts account.</p>
+      <div className="auth-shell">
+        <div className="auth-visual">
+          <div>
+            <span className="pill-badge" style={{ background: "rgba(249,115,22,0.25)", color: "#fed7aa", marginBottom: 14 }}>
+              ✦ EcoGifts Portal
+            </span>
+            <h2 style={{ fontSize: 30, marginBottom: 10 }}>
+              Curate Memorable Corporate Gifting
+            </h2>
+            <p style={{ color: "#cbd5e1", lineHeight: 1.65, fontSize: 14.5 }}>
+              Sign in to manage custom hampers, download GST quotations, and track bulk orders.
+            </p>
+          </div>
+          <img src="/images/hero-hamper.jpg" alt="EcoGifts luxury box" />
+        </div>
 
-        <label>Email</label>
-        <input name="email" type="email" value={form.email}
-          onChange={handleChange} placeholder="Enter your email" required />
+        <form className="auth-form-pane" onSubmit={handleSubmit}>
+          <h1 style={{ fontSize: 28, marginBottom: 6 }}>Welcome Back</h1>
+          <p style={{ color: "var(--text-subtle)", fontSize: 14, marginBottom: 24 }}>
+            Sign in to your corporate or admin account.
+          </p>
 
-        <label>Password</label>
-        <input name="password" type="password" value={form.password}
-          onChange={handleChange} placeholder="Enter your password" required />
+          <label style={{ fontSize: 13, fontWeight: 700 }}>Email Address</label>
+          <input
+            className="auth-field"
+            name="email"
+            type="email"
+            value={form.email}
+            onChange={handleChange}
+            placeholder="name@company.com"
+            required
+          />
 
-        {error && <p className="error">{error}</p>}
+          <label style={{ fontSize: 13, fontWeight: 700 }}>Password</label>
+          <input
+            className="auth-field"
+            name="password"
+            type="password"
+            value={form.password}
+            onChange={handleChange}
+            placeholder="Enter your password"
+            required
+          />
 
-        <button disabled={loading}>
-          {loading ? "Signing in..." : "Login"}
-        </button>
+          {error && <div className="alert-banner alert-error">{error}</div>}
 
-        <p>Don't have an account? <Link to="/register">Register</Link></p>
-      </form>
+          <button
+            type="submit"
+            className="btn btn-accent"
+            style={{ width: "100%", marginBottom: 16 }}
+            disabled={loading}
+          >
+            {loading ? "Signing in..." : "Login →"}
+          </button>
+
+          <p style={{ fontSize: 13.5, color: "var(--text-subtle)", textAlign: "center" }}>
+            Don&apos;t have an account?{" "}
+            <Link to="/register" style={{ color: "var(--electric-blue)", fontWeight: 700 }}>
+              Buyer Sign Up
+            </Link>{" "}
+            ·{" "}
+            <Link to="/register/seller" style={{ color: "var(--orange-deep)", fontWeight: 700 }}>
+              Sell on EcoGifts
+            </Link>
+          </p>
+        </form>
+      </div>
     </main>
   );
 }

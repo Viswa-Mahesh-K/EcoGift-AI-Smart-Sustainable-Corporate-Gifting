@@ -1,7 +1,18 @@
 import mongoose from "mongoose";
 import { createSchemaOptions } from "./schemaOptions.js";
 
-export const USER_ROLES = ["CUSTOMER", "ADMIN"];
+export const USER_ROLES = ["BUYER", "SELLER", "ADMIN", "CUSTOMER"];
+
+const payoutDetailsSchema = new mongoose.Schema(
+  {
+    accountHolderName: { type: String, trim: true, default: "" },
+    upiId: { type: String, trim: true, default: "" },
+    bankName: { type: String, trim: true, default: "" },
+    bankAccountLast4: { type: String, trim: true, maxlength: 4, default: "" },
+    ifscCode: { type: String, trim: true, uppercase: true, default: "" }
+  },
+  { _id: false }
+);
 
 const userSchema = new mongoose.Schema(
   {
@@ -14,6 +25,18 @@ const userSchema = new mongoose.Schema(
     companyName: {
       type: String,
       trim: true,
+      default: ""
+    },
+    businessName: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    gstin: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      maxlength: 20,
       default: ""
     },
     name: {
@@ -39,7 +62,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: USER_ROLES,
-      default: "CUSTOMER",
+      default: "BUYER",
       uppercase: true,
       index: true
     },
@@ -48,10 +71,22 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 25,
       default: ""
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true
+    },
+    payoutDetails: {
+      type: payoutDetailsSchema,
+      default: () => ({})
     }
   },
   createSchemaOptions((_doc, ret) => {
     delete ret.password;
+    if (ret.role === "CUSTOMER") {
+      ret.role = "BUYER";
+    }
   })
 );
 

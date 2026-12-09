@@ -34,3 +34,5 @@ node_modules/
 # Generated files
 dist/
 coverage/
+
+backend/.env

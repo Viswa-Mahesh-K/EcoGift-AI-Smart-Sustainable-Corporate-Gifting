@@ -2,125 +2,22 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { closeDB, connectDB } from "../src/config/db.js";
 import {
+  Cart,
   Category,
   Company,
   Inventory,
   InventoryMovement,
   Order,
+  Payment,
+  Payout,
+  PlatformConfig,
   Product,
   Quotation,
-  User
+  SellerEarning,
+  User,
+  Wishlist
 } from "../src/models/index.js";
-
-const SAMPLE_CATEGORIES = [
-  {
-    name: "Eco Deskware",
-    description: "Biodegradable, recycled, and bamboo office essentials for daily corporate use."
-  },
-  {
-    name: "Reusable Drinkware",
-    description: "BPA-free stainless steel, bamboo-wrapped, and copper hydration giftware."
-  },
-  {
-    name: "Organic Wellness",
-    description: "Plastic-free wellness hampers, herbal teas, and soy-wax aromatherapy gifts."
-  },
-  {
-    name: "Artisan Packaging",
-    description: "Recycled kraft gift boxes, jute totes, and reusable cotton drawstring wraps."
-  }
-];
-
-const SAMPLE_PRODUCTS = [
-  {
-    name: "Bamboo Wireless Desk Organizer",
-    category: "Eco Deskware",
-    description: "Crafted from FSC-certified natural bamboo with a built-in Qi wireless charger and pen holder.",
-    price: 1299,
-    imageUrl: "https://placehold.co/600x400?text=Bamboo+Desk+Organizer",
-    material: "FSC-Certified Bamboo",
-    sustainabilityScore: 92,
-    isEcoFriendly: true,
-    initialStock: 150
-  },
-  {
-    name: "Recycled Seed Paper Notebook & Pen Set",
-    category: "Eco Deskware",
-    description: "Plantable cotton-rag seed paper notebook paired with a biodegradable wheat-straw ballpoint pen.",
-    price: 349,
-    imageUrl: "https://placehold.co/600x400?text=Seed+Paper+Notebook",
-    material: "Plantable Seed Paper & Wheat Straw",
-    sustainabilityScore: 96,
-    isEcoFriendly: true,
-    initialStock: 400
-  },
-  {
-    name: "Insulated Bamboo-Clad Steel Flask (500ml)",
-    category: "Reusable Drinkware",
-    description: "Double-wall vacuum-insulated 304 stainless steel bottle wrapped in sustainably harvested bamboo.",
-    price: 799,
-    imageUrl: "https://placehold.co/600x400?text=Bamboo+Steel+Flask",
-    material: "304 Stainless Steel & Bamboo",
-    sustainabilityScore: 90,
-    isEcoFriendly: true,
-    initialStock: 250
-  },
-  {
-    name: "Hammered Pure Copper Tumbler Set",
-    category: "Reusable Drinkware",
-    description: "Handcrafted pure copper wellness tumblers packaged in a zero-plastic recycled gift sleeve.",
-    price: 949,
-    imageUrl: "https://placehold.co/600x400?text=Copper+Tumbler+Set",
-    material: "Pure Recyclable Copper",
-    sustainabilityScore: 88,
-    isEcoFriendly: true,
-    initialStock: 120
-  },
-  {
-    name: "Organic Darjeeling Green Tea & Honey Trio",
-    category: "Organic Wellness",
-    description: "Single-origin loose-leaf organic tea tins paired with raw forest honey in reusable glass jars.",
-    price: 649,
-    imageUrl: "https://placehold.co/600x400?text=Organic+Tea+Trio",
-    material: "Glass Jars & Tin Canisters",
-    sustainabilityScore: 94,
-    isEcoFriendly: true,
-    initialStock: 200
-  },
-  {
-    name: "Hand-Poured Soy Wax Lemongrass Candle",
-    category: "Organic Wellness",
-    description: "Clean-burning 100% soy wax candle with essential oils inside a reusable ceramic vessel.",
-    price: 499,
-    imageUrl: "https://placehold.co/600x400?text=Soy+Wax+Candle",
-    material: "Natural Soy Wax & Ceramic",
-    sustainabilityScore: 91,
-    isEcoFriendly: true,
-    initialStock: 180
-  },
-  {
-    name: "Heavy-Duty Organic Jute Corporate Tote",
-    category: "Artisan Packaging",
-    description: "Reinforced laminated-free jute conference tote with organic cotton handles.",
-    price: 299,
-    imageUrl: "https://placehold.co/600x400?text=Jute+Corporate+Tote",
-    material: "100% Unbleached Jute",
-    sustainabilityScore: 95,
-    isEcoFriendly: true,
-    initialStock: 500
-  },
-  {
-    name: "Cork & Recycled Felt Laptop Sleeve (15-inch)",
-    category: "Eco Deskware",
-    description: "Water-resistant natural Portuguese cork paired with recycled PET felt lining.",
-    price: 1149,
-    imageUrl: "https://placehold.co/600x400?text=Cork+Laptop+Sleeve",
-    material: "Natural Cork & Recycled PET Felt",
-    sustainabilityScore: 89,
-    isEcoFriendly: true,
-    initialStock: 90
-  }
-];
+import { DEMO_CATEGORIES, DEMO_PRODUCTS } from "./demoCatalog.js";
 
 const ensureIndexes = async () => {
   await Promise.all([
@@ -130,7 +27,13 @@ const ensureIndexes = async () => {
     Product.syncIndexes(),
     Inventory.syncIndexes(),
     Quotation.syncIndexes(),
-    Order.syncIndexes()
+    Order.syncIndexes(),
+    PlatformConfig.syncIndexes(),
+    Payment.syncIndexes(),
+    SellerEarning.syncIndexes(),
+    Payout.syncIndexes(),
+    Cart.syncIndexes(),
+    Wishlist.syncIndexes()
   ]);
 };
 
@@ -140,6 +43,19 @@ const seedDatabase = async () => {
 
   await ensureIndexes();
   console.log("[SEED] Indexes verified.");
+
+  // 0. Ensure default PlatformConfig (commissionRate: 10%, gstRate: 18%)
+  await PlatformConfig.findOneAndUpdate(
+    { key: "default" },
+    {
+      $setOnInsert: {
+        key: "default",
+        commissionRate: Number(process.env.PLATFORM_COMMISSION_RATE) || 0.1,
+        gstRate: Number(process.env.GST_RATE) || 0.18
+      }
+    },
+    { upsert: true }
+  );
 
   // 1. Seed sample corporate company
   let company = await Company.findOne({ companyName: "EcoCorp Solutions Pvt Ltd" });
@@ -154,9 +70,10 @@ const seedDatabase = async () => {
     console.log("[SEED] Created sample company:", company.companyName);
   }
 
-  // 2. Seed Admin & Customer users (hashed passwords)
+  // 2. Seed Admin, Buyer, and Seller users (hashed passwords)
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || "Admin@12345";
-  const customerPassword = process.env.SEED_CUSTOMER_PASSWORD || "Customer@12345";
+  const buyerPassword = process.env.SEED_CUSTOMER_PASSWORD || "Customer@12345";
+  const sellerPassword = process.env.SEED_SELLER_PASSWORD || "Seller@12345";
 
   const existingAdmin = await User.findOne({ email: "admin@ecogifts.com" });
   if (!existingAdmin) {
@@ -167,29 +84,58 @@ const seedDatabase = async () => {
       password: hashedPassword,
       role: "ADMIN",
       companyName: "EcoGifts Platform",
-      phone: "+91-9000000001"
+      phone: "+91-9000000001",
+      isActive: true
     });
     console.log("[SEED] Created admin user: admin@ecogifts.com");
   }
 
-  const existingCustomer = await User.findOne({ email: "buyer@ecocorp.com" });
-  if (!existingCustomer) {
-    const hashedPassword = await bcrypt.hash(customerPassword, 10);
+  const existingBuyer = await User.findOne({ email: "buyer@ecocorp.com" });
+  if (!existingBuyer) {
+    const hashedPassword = await bcrypt.hash(buyerPassword, 10);
     await User.create({
       companyId: company._id,
       companyName: company.companyName,
       name: "Aarav Mehta",
       email: "buyer@ecocorp.com",
       password: hashedPassword,
-      role: "CUSTOMER",
-      phone: "+91-9876543210"
+      role: "BUYER",
+      phone: "+91-9876543210",
+      isActive: true
     });
-    console.log("[SEED] Created customer user: buyer@ecocorp.com");
+    console.log("[SEED] Created buyer user: buyer@ecocorp.com");
+  } else if (existingBuyer.role === "CUSTOMER") {
+    existingBuyer.role = "BUYER";
+    await existingBuyer.save();
   }
 
-  // 3. Seed Categories
+  const existingSeller = await User.findOne({ email: "seller@artisangifts.com" });
+  if (!existingSeller) {
+    const hashedPassword = await bcrypt.hash(sellerPassword, 10);
+    await User.create({
+      name: "Kavya Sharma",
+      email: "seller@artisangifts.com",
+      password: hashedPassword,
+      role: "SELLER",
+      businessName: "Artisan Eco Studio",
+      companyName: "Artisan Eco Studio",
+      gstin: "29AABCA9876K1Z2",
+      phone: "+91-9811223344",
+      isActive: true,
+      payoutDetails: {
+        accountHolderName: "Artisan Eco Studio",
+        upiId: "artisaneco@upi",
+        bankName: "HDFC Bank",
+        bankAccountLast4: "4821",
+        ifscCode: "HDFC0001234"
+      }
+    });
+    console.log("[SEED] Created seller user: seller@artisangifts.com");
+  }
+
+  // 3. Seed all Categories idempotently
   const categoryMap = new Map();
-  for (const catData of SAMPLE_CATEGORIES) {
+  for (const catData of DEMO_CATEGORIES) {
     const category = await Category.findOneAndUpdate(
       { name: catData.name },
       { $setOnInsert: catData },
@@ -199,9 +145,11 @@ const seedDatabase = async () => {
   }
   console.log(`[SEED] Verified ${categoryMap.size} categories.`);
 
-  // 4. Seed Products, Inventories & initial InventoryMovements
+  // 4. Seed Demo Products, Inventories & initial InventoryMovements (never overwrites existing user products)
   let productsCreated = 0;
-  for (const item of SAMPLE_PRODUCTS) {
+  const createdByCategory = {};
+
+  for (const item of DEMO_PRODUCTS) {
     const categoryDoc = categoryMap.get(item.category);
     let product = await Product.findOne({ name: item.name });
 
@@ -212,13 +160,28 @@ const seedDatabase = async () => {
         name: item.name,
         description: item.description,
         price: item.price,
+        originalPrice: item.originalPrice ?? null,
+        brand: item.brand || "",
+        rating: item.rating ?? 4.8,
+        reviewCount: item.reviewCount ?? 45,
         imageUrl: item.imageUrl,
+        images: [item.imageUrl],
         material: item.material,
         sustainabilityScore: item.sustainabilityScore,
         isEcoFriendly: item.isEcoFriendly,
+        approvalStatus: "APPROVED",
         isActive: true
       });
       productsCreated += 1;
+      createdByCategory[categoryDoc.name] = (createdByCategory[categoryDoc.name] || 0) + 1;
+    } else if (/placehold\.co/i.test(product.imageUrl || "")) {
+      product.imageUrl = item.imageUrl;
+      product.images = [item.imageUrl];
+      product.brand = product.brand || item.brand || "";
+      product.originalPrice = product.originalPrice ?? item.originalPrice ?? null;
+      product.rating = product.rating || item.rating || 4.8;
+      product.reviewCount = product.reviewCount || item.reviewCount || 45;
+      await product.save();
     }
 
     const existingInventory = await Inventory.findOne({ productId: product._id });
@@ -239,7 +202,21 @@ const seedDatabase = async () => {
     }
   }
 
-  console.log(`[SEED] Products created: ${productsCreated} (total sample catalog: ${SAMPLE_PRODUCTS.length})`);
+  console.log(
+    `[SEED] New demo products inserted: ${productsCreated} (catalog blueprint total: ${DEMO_PRODUCTS.length})`
+  );
+
+  // Backfill legacy pre-multi-vendor products so existing storefront items stay APPROVED
+  const backfill = await Product.updateMany(
+    { $or: [{ approvalStatus: { $exists: false } }, { approvalStatus: null }] },
+    { $set: { approvalStatus: "APPROVED" } }
+  );
+  if (backfill.modifiedCount > 0) {
+    console.log(`[SEED] Backfilled approvalStatus=APPROVED on ${backfill.modifiedCount} existing products.`);
+  }
+  if (productsCreated > 0) {
+    console.log("[SEED] Inserted per category:", JSON.stringify(createdByCategory));
+  }
 };
 
 seedDatabase()

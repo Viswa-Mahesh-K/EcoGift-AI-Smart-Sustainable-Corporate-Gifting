@@ -12,7 +12,7 @@ const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /**
  * Batch-load Inventory documents for a list of Product documents (avoids N+1 queries).
  */
-const enrichProductsWithStock = async (products) => {
+export const enrichProductsWithStock = async (products) => {
   if (!products.length) return [];
 
   const productIds = products.map((p) => p._id);
@@ -59,12 +59,71 @@ const resolveCategory = async ({ categoryId, categoryName, session = null }) => 
   return byName;
 };
 
+const normalizeImageUrlList = (rawImages, fallbackUrl = "") => {
+  const candidates = [];
+  const pushVal = (v) => {
+    if (typeof v === "string") {
+      const trimmed = v.trim();
+      if (trimmed) candidates.push(trimmed);
+    }
+  };
+
+  if (fallbackUrl) pushVal(fallbackUrl);
+
+  if (Array.isArray(rawImages)) {
+    rawImages.forEach(pushVal);
+  } else if (typeof rawImages === "string" && rawImages.trim()) {
+    try {
+      const parsed = JSON.parse(rawImages);
+      if (Array.isArray(parsed)) parsed.forEach(pushVal);
+      else rawImages.split(",").forEach(pushVal);
+    } catch {
+      rawImages.split(",").forEach(pushVal);
+    }
+  }
+
+  return Array.from(new Set(candidates));
+};
+
+const collectUploadedImages = async (req) => {
+  const uploadedUrls = [];
+  const fileBuffers = [];
+
+  if (req.file?.buffer) fileBuffers.push(req.file.buffer);
+  if (Array.isArray(req.files?.image)) {
+    req.files.image.forEach((f) => f?.buffer && fileBuffers.push(f.buffer));
+  }
+  if (Array.isArray(req.files?.images)) {
+    req.files.images.forEach((f) => f?.buffer && fileBuffers.push(f.buffer));
+  }
+
+  for (const buffer of fileBuffers) {
+    const uploaded = await uploadImageBuffer(buffer);
+    if (uploaded?.imageUrl) uploadedUrls.push(uploaded.imageUrl);
+  }
+
+  return uploadedUrls;
+};
+
+const assertProductMutationAccess = (product, user) => {
+  if (user.role === "ADMIN") return;
+  if (user.role === "SELLER" && product.sellerId && String(product.sellerId) === String(user._id)) {
+    return;
+  }
+  throw new AppError("Access denied. You can only manage your own products.", 403);
+};
+
 const buildProductQueryFilter = (queryParams) => {
   const filter = {};
   const includeInactive = queryParams.includeInactive === "true";
 
   if (!includeInactive) {
     filter.isActive = true;
+  }
+
+  // Public buyer storefront must only display APPROVED products
+  if (queryParams.includeUnapproved !== "true") {
+    filter.approvalStatus = "APPROVED";
   }
 
   const searchTerm = (queryParams.search || queryParams.keyword || "").trim();
@@ -124,7 +183,7 @@ const resolveSortOrder = (sortKey) => {
  */
 export const getAllProducts = async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-  const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+  const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 20));
   const skip = (page - 1) * limit;
 
   const filter = buildProductQueryFilter(req.query);
@@ -169,7 +228,7 @@ export const searchProducts = async (req, res) => {
  */
 export const getProductById = async (req, res) => {
   const product = await Product.findById(req.params.id);
-  if (!product || !product.isActive) {
+  if (!product || !product.isActive || product.approvalStatus !== "APPROVED") {
     throw new AppError("Product not found.", 404);
   }
 
@@ -187,18 +246,17 @@ export const getProductById = async (req, res) => {
  * Upload a product image file to Cloudinary (Admin only).
  */
 export const uploadProductImage = async (req, res) => {
-  if (!req.file) {
-    throw new AppError("Please attach an image file under the 'image' field.", 400);
+  const urls = await collectUploadedImages(req);
+  if (!urls.length) {
+    throw new AppError("Please attach an image file under the 'image' or 'images' field.", 400);
   }
-
-  const uploaded = await uploadImageBuffer(req.file.buffer);
 
   res.status(200).json({
     success: true,
     message: "Image uploaded successfully.",
-    imageUrl: uploaded.imageUrl,
-    publicId: uploaded.publicId,
-    data: uploaded
+    imageUrl: urls[0],
+    imageUrls: urls,
+    data: { imageUrl: urls[0], imageUrls: urls }
   });
 };
 
@@ -213,8 +271,13 @@ export const createProduct = async (req, res) => {
     category,
     description = "",
     price,
+    originalPrice,
+    brand = "",
+    rating,
+    reviewCount,
     imageUrl,
     image,
+    images,
     material = "",
     sustainabilityScore = 80,
     isEcoFriendly,
@@ -224,11 +287,17 @@ export const createProduct = async (req, res) => {
     reorderLevel = 15
   } = req.body;
 
-  let resolvedImageUrl = (imageUrl || image || "").trim();
-  if (req.file) {
-    const uploaded = await uploadImageBuffer(req.file.buffer);
-    resolvedImageUrl = uploaded.imageUrl;
-  }
+  const uploadedUrls = await collectUploadedImages(req);
+  const bodyUrls = normalizeImageUrlList(images, imageUrl || image || "");
+  const resolvedImages = Array.from(new Set([...uploadedUrls, ...bodyUrls]));
+  const resolvedImageUrl = resolvedImages[0] || "";
+
+  const isAdmin = req.user?.role === "ADMIN";
+  const sellerId = isAdmin ? (req.body.sellerId || null) : req.user._id;
+  const sellerName = isAdmin
+    ? (req.body.sellerName || req.user.businessName || "EcoGifts Official")
+    : (req.user.businessName || req.user.name);
+  const approvalStatus = isAdmin ? "APPROVED" : "PENDING";
 
   const resolvedEco =
     ecoFriendly !== undefined
@@ -258,11 +327,22 @@ export const createProduct = async (req, res) => {
             name: name.trim(),
             description: description.trim(),
             price: Number(price),
+            ...(originalPrice !== undefined && { originalPrice: Number(originalPrice) }),
+            brand: brand.trim(),
+            ...(rating !== undefined && { rating: Number(rating) }),
+            ...(reviewCount !== undefined && { reviewCount: Number(reviewCount) }),
             imageUrl: resolvedImageUrl,
+            images: resolvedImages,
             material: material.trim(),
             sustainabilityScore: Number(sustainabilityScore),
             isEcoFriendly: resolvedEco,
-            isActive: true
+            isActive: true,
+            sellerId,
+            sellerName,
+            approvalStatus,
+            rejectionReason: "",
+            approvedBy: isAdmin ? req.user._id : null,
+            approvedAt: isAdmin ? new Date() : null
           }
         ],
         { session }
@@ -282,7 +362,9 @@ export const createProduct = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Product created successfully.",
+      message: isAdmin
+        ? "Product created and published successfully."
+        : "Product submitted for admin approval.",
       product: enriched,
       data: enriched
     });
@@ -303,14 +385,19 @@ export const updateProduct = async (req, res) => {
     throw new AppError("Product not found.", 404);
   }
 
+  assertProductMutationAccess(product, req.user);
+
   const {
     name,
     categoryId,
     category,
     description,
     price,
+    originalPrice,
+    brand,
     imageUrl,
     image,
+    images,
     material,
     sustainabilityScore,
     isEcoFriendly,
@@ -318,14 +405,11 @@ export const updateProduct = async (req, res) => {
     isActive,
     stock,
     availableStock,
-    reorderLevel
+    reorderLevel,
+    resubmit
   } = req.body;
 
-  let uploadedImageUrl = null;
-  if (req.file) {
-    const uploaded = await uploadImageBuffer(req.file.buffer);
-    uploadedImageUrl = uploaded.imageUrl;
-  }
+  const uploadedUrls = await collectUploadedImages(req);
 
   const session = await mongoose.startSession();
   try {
@@ -343,11 +427,21 @@ export const updateProduct = async (req, res) => {
       if (typeof name === "string" && name.trim()) product.name = name.trim();
       if (typeof description === "string") product.description = description.trim();
       if (price !== undefined && !Number.isNaN(Number(price))) product.price = Number(price);
-      if (uploadedImageUrl) {
-        product.imageUrl = uploadedImageUrl;
-      } else if (imageUrl !== undefined || image !== undefined) {
-        product.imageUrl = String(imageUrl ?? image ?? "").trim();
+      if (originalPrice !== undefined && !Number.isNaN(Number(originalPrice))) {
+        product.originalPrice = Number(originalPrice);
       }
+      if (typeof brand === "string") product.brand = brand.trim();
+
+      if (uploadedUrls.length || images !== undefined || imageUrl !== undefined || image !== undefined) {
+        const bodyUrls = normalizeImageUrlList(
+          images !== undefined ? images : product.images,
+          imageUrl !== undefined ? imageUrl : image !== undefined ? image : product.imageUrl
+        );
+        const merged = Array.from(new Set([...uploadedUrls, ...bodyUrls]));
+        product.images = merged;
+        product.imageUrl = merged[0] || "";
+      }
+
       if (typeof material === "string") product.material = material.trim();
       if (sustainabilityScore !== undefined && !Number.isNaN(Number(sustainabilityScore))) {
         product.sustainabilityScore = Number(sustainabilityScore);
@@ -358,8 +452,15 @@ export const updateProduct = async (req, res) => {
         product.isEcoFriendly = val === true || val === "true";
       }
 
-      if (isActive !== undefined) {
+      if (isActive !== undefined && req.user.role === "ADMIN") {
         product.isActive = isActive === true || isActive === "true";
+      }
+
+      if (req.user.role === "SELLER" && (product.approvalStatus === "REJECTED" || resubmit === true || resubmit === "true")) {
+        product.approvalStatus = "PENDING";
+        product.rejectionReason = "";
+        product.approvedBy = null;
+        product.approvedAt = null;
       }
 
       await product.save({ session });
@@ -409,6 +510,8 @@ export const deleteProduct = async (req, res) => {
     throw new AppError("Product not found.", 404);
   }
 
+  assertProductMutationAccess(product, req.user);
+
   if (permanent) {
     const [referencedInQuotation, referencedInOrder] = await Promise.all([
       Quotation.exists({ "items.productId": id }),
@@ -438,5 +541,32 @@ export const deleteProduct = async (req, res) => {
     success: true,
     message: "Product deactivated successfully.",
     product: product.toJSON()
+  });
+};
+
+/**
+ * PATCH /api/products/:id/resubmit
+ * Seller resubmits a rejected product for admin review.
+ */
+export const resubmitProduct = async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product) {
+    throw new AppError("Product not found.", 404);
+  }
+
+  assertProductMutationAccess(product, req.user);
+
+  product.approvalStatus = "PENDING";
+  product.rejectionReason = "";
+  product.approvedBy = null;
+  product.approvedAt = null;
+  await product.save();
+
+  const [enriched] = await enrichProductsWithStock([product]);
+  res.status(200).json({
+    success: true,
+    message: "Product resubmitted for admin review.",
+    product: enriched,
+    data: enriched
   });
 };

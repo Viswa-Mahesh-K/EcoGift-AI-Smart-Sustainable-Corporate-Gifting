@@ -3,13 +3,19 @@ import API from "./api";
 
 const orderService = {
 
-  // Place a new bulk order
+  // Place a new bulk order from an approved quotation
   placeOrder: async (orderData) => {
     const response = await API.post(
       "/orders",
       orderData
     );
 
+    return response.data;
+  },
+
+  // Direct storefront checkout from cart
+  checkoutDirect: async (checkoutData) => {
+    const response = await API.post("/orders/checkout", checkoutData);
     return response.data;
   },
 

@@ -32,7 +32,7 @@ const configureCloudinary = () => {
 /**
  * Multer memory upload handler (max 5 MB, image files only).
  */
-export const uploadSingleImage = multer({
+const imageUploadMulter = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, callback) => {
@@ -41,7 +41,13 @@ export const uploadSingleImage = multer({
     }
     return callback(new AppError("Only JPEG, PNG, WEBP, or GIF image files are allowed.", 400));
   }
-}).single("image");
+});
+
+export const uploadSingleImage = imageUploadMulter.single("image");
+export const uploadMultipleImages = imageUploadMulter.fields([
+  { name: "image", maxCount: 1 },
+  { name: "images", maxCount: 6 }
+]);
 
 /**
  * Upload an in-memory image buffer to Cloudinary and return secure URL + publicId.

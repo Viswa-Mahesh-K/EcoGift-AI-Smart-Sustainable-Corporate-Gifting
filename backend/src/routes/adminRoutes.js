@@ -1,14 +1,29 @@
 import { Router } from "express";
 import { body, param } from "express-validator";
 import {
+  approveSellerProduct,
+  createDirectManualPayout,
   getAdminDashboard,
+  getAdminPayments,
+  getAdminPayouts,
+  getAdminProducts,
   getAdminSalesAnalytics,
+  getAdminSellerEarnings,
+  getAdminUsers,
   getAllAdminOrders,
   getInventory,
   getLowStockInventory,
+  getPendingProducts,
+  getPlatformSettings,
   getProductInventoryHistory,
+  markPayoutAsPaid,
+  refundAdminPayment,
+  rejectPayoutRequest,
+  rejectSellerProduct,
   updateAdminOrderStatus,
-  updateProductInventory
+  updatePlatformSettings,
+  updateProductInventory,
+  updateUserAccountStatus
 } from "../controllers/adminController.js";
 import { ORDER_STATUSES } from "../models/index.js";
 import { authenticate } from "../middleware/authMiddleware.js";
@@ -66,5 +81,78 @@ const orderStatusValidation = [
 router.get("/orders", getAllAdminOrders);
 router.patch("/orders/:id/status", orderStatusValidation, validateRequest, updateAdminOrderStatus);
 router.put("/orders/:id/status", orderStatusValidation, validateRequest, updateAdminOrderStatus);
+
+// User management
+router.get("/users", getAdminUsers);
+router.patch(
+  "/users/:id/status",
+  [
+    param("id").isMongoId().withMessage("Invalid user ID."),
+    body("isActive").isBoolean().withMessage("isActive boolean is required.")
+  ],
+  validateRequest,
+  updateUserAccountStatus
+);
+
+// Product approvals
+router.get("/products", getAdminProducts);
+router.get("/products/pending", getPendingProducts);
+router.patch(
+  "/products/:id/approve",
+  [param("id").isMongoId().withMessage("Invalid product ID.")],
+  validateRequest,
+  approveSellerProduct
+);
+router.patch(
+  "/products/:id/reject",
+  [
+    param("id").isMongoId().withMessage("Invalid product ID."),
+    body("rejectionReason").optional().trim()
+  ],
+  validateRequest,
+  rejectSellerProduct
+);
+
+// Payments & Refunds
+router.get("/payments", getAdminPayments);
+router.post(
+  "/payments/:id/refund",
+  [param("id").isMongoId().withMessage("Invalid payment ID.")],
+  validateRequest,
+  refundAdminPayment
+);
+
+// Seller earnings & Admin-controlled manual payouts
+router.get("/earnings", getAdminSellerEarnings);
+router.get("/payouts", getAdminPayouts);
+router.post(
+  "/payouts/manual",
+  [
+    body("sellerId").isMongoId().withMessage("Valid sellerId is required."),
+    body("transferReference").trim().notEmpty().withMessage("transferReference is required.")
+  ],
+  validateRequest,
+  createDirectManualPayout
+);
+router.patch(
+  "/payouts/:id/pay",
+  [
+    param("id").isMongoId().withMessage("Invalid payout ID."),
+    body("transferReference").trim().notEmpty().withMessage("transferReference is required.")
+  ],
+  validateRequest,
+  markPayoutAsPaid
+);
+router.patch(
+  "/payouts/:id/reject",
+  [param("id").isMongoId().withMessage("Invalid payout ID.")],
+  validateRequest,
+  rejectPayoutRequest
+);
+
+// Commission & Platform Settings
+router.get("/settings", getPlatformSettings);
+router.put("/settings", updatePlatformSettings);
+router.patch("/settings", updatePlatformSettings);
 
 export default router;

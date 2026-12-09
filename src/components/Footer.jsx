@@ -1,203 +1,186 @@
-
-import React from "react";
 import { Link } from "react-router-dom";
 
 export default function Footer() {
   return (
     <>
       <style>{`
-        .eco-footer {
-          background: #173e2c;
-          color: #ffffff;
-          padding: 65px 5% 22px;
-          font-family: Inter, Arial, sans-serif;
+        .lux-footer {
+          background: linear-gradient(155deg, #0f172a 0%, #1e1b4b 65%, #172554 100%);
+          color: #e2e8f0;
+          padding: 68px 5% 28px;
+          margin-top: auto;
+          position: relative;
+          overflow: hidden;
         }
 
-        .eco-footer-container {
-          max-width: 1250px;
-          margin: auto;
+        .lux-footer::before {
+          content: "";
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, #2563eb, #8b5cf6, #f97316);
+        }
+
+        .lux-footer-grid {
+          max-width: 1320px;
+          margin: 0 auto;
           display: grid;
           grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
-          gap: 45px;
+          gap: 40px;
         }
 
-        .eco-footer-brand {
-          font-size: 25px;
-          font-weight: 850;
-          letter-spacing: -1px;
+        .lux-footer-logo {
+          font-family: var(--font-display);
+          font-size: 26px;
+          font-weight: 800;
+          color: #ffffff;
+          letter-spacing: -0.03em;
+          margin-bottom: 14px;
         }
 
-        .eco-footer-brand span {
-          color: #9dc98b;
+        .lux-footer-logo span {
+          background: linear-gradient(135deg, #38bdf8, #f97316);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
         }
 
-        .eco-footer-description {
-          color: #b8cdbd;
-          font-size: 13px;
-          line-height: 1.9;
-          margin-top: 17px;
-          max-width: 290px;
+        .lux-footer-desc {
+          color: #94a3b8;
+          font-size: 13.5px;
+          line-height: 1.75;
+          max-width: 310px;
         }
 
-        .eco-footer-heading {
+        .lux-footer-badges {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+          margin-top: 18px;
+        }
+
+        .lux-footer-chip {
+          font-size: 11px;
+          font-weight: 700;
+          padding: 6px 11px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          color: #e2e8f0;
+        }
+
+        .lux-footer h3 {
           font-size: 14px;
           font-weight: 800;
-          margin-bottom: 20px;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
           color: #ffffff;
+          margin-bottom: 18px;
         }
 
-        .eco-footer-links {
+        .lux-footer-links {
           display: flex;
           flex-direction: column;
-          gap: 13px;
-        }
-
-        .eco-footer-links a {
-          color: #b8cdbd;
-          text-decoration: none;
-          font-size: 12px;
-          transition: 0.2s;
-        }
-
-        .eco-footer-links a:hover {
-          color: #a6d18f;
-          padding-left: 4px;
-        }
-
-        .eco-footer-contact {
-          color: #b8cdbd;
-          font-size: 12px;
-          line-height: 2.1;
-        }
-
-        .eco-footer-social {
-          display: flex;
           gap: 11px;
-          margin-top: 20px;
         }
 
-        .eco-footer-social a {
-          width: 35px;
-          height: 35px;
-          border-radius: 50%;
-          background: #28553c;
-          color: white;
-          display: grid;
-          place-items: center;
+        .lux-footer-links a {
+          color: #cbd5e1;
           text-decoration: none;
-          font-size: 13px;
-          transition: 0.2s;
+          font-size: 13.5px;
+          transition: color 0.2s ease, transform 0.2s ease;
         }
 
-        .eco-footer-social a:hover {
-          background: #7eaa73;
-          transform: translateY(-3px);
+        .lux-footer-links a:hover {
+          color: #fb923c;
+          transform: translateX(4px);
         }
 
-        .eco-footer-bottom {
-          max-width: 1250px;
-          margin: 50px auto 0;
+        .lux-footer-contact {
+          font-size: 13.5px;
+          color: #cbd5e1;
+          line-height: 2;
+        }
+
+        .lux-footer-bottom {
+          max-width: 1320px;
+          margin: 44px auto 0;
           padding-top: 22px;
-          border-top: 1px solid #365c45;
+          border-top: 1px solid rgba(255, 255, 255, 0.12);
           display: flex;
           justify-content: space-between;
-          gap: 15px;
+          align-items: center;
           flex-wrap: wrap;
-          color: #a9c0ae;
-          font-size: 11px;
+          gap: 14px;
+          font-size: 12.5px;
+          color: #94a3b8;
         }
 
-        @media(max-width: 850px) {
-          .eco-footer-container {
+        @media (max-width: 900px) {
+          .lux-footer-grid {
             grid-template-columns: repeat(2, 1fr);
-            gap: 35px;
           }
         }
 
-        @media(max-width: 480px) {
-          .eco-footer {
-            padding-top: 45px;
-          }
-
-          .eco-footer-container {
-            grid-template-columns: 1fr 1fr;
-            gap: 30px 15px;
-          }
-
-          .eco-footer-brand-section {
-            grid-column: 1 / -1;
-          }
-
-          .eco-footer-bottom {
-            flex-direction: column;
-            text-align: center;
+        @media (max-width: 560px) {
+          .lux-footer-grid {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>
 
-      <footer className="eco-footer">
-
-        <div className="eco-footer-container">
-
-          <div className="eco-footer-brand-section">
-
-            <div className="eco-footer-brand">
-              🌿 Eco<span>Gifts</span>
+      <footer className="lux-footer">
+        <div className="lux-footer-grid">
+          <div>
+            <div className="lux-footer-logo">
+              ✦ Eco<span>Gifts</span>
             </div>
-
-            <p className="eco-footer-description">
-              Thoughtful gifting. Sustainable choices.
-              Discover eco-friendly corporate gifts and
-              create meaningful experiences for your team.
+            <p className="lux-footer-desc">
+              Elevated sustainable gifting for forward-thinking teams. Curate bespoke hampers,
+              unlock bulk corporate pricing, and track every order seamlessly.
             </p>
-
-            <div className="eco-footer-social">
-              <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram">ig</a>
-              <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer" aria-label="LinkedIn">in</a>
-              <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook">f</a>
+            <div className="lux-footer-badges">
+              <span className="lux-footer-chip">Carbon-Conscious</span>
+              <span className="lux-footer-chip">GST Invoicing</span>
+              <span className="lux-footer-chip">AI Curated</span>
             </div>
-
           </div>
 
           <div>
-            <h3 className="eco-footer-heading">Explore</h3>
-
-            <div className="eco-footer-links">
-              <Link to="/">Home</Link>
+            <h3>Shop & Curate</h3>
+            <div className="lux-footer-links">
               <Link to="/products">All Products</Link>
-              <Link to="/recommendations">AI Recommendations</Link>
-              <Link to="/hamper-builder">Build a Hamper</Link>
+              <Link to="/recommendations">AI Gift Advisor</Link>
+              <Link to="/hamper-builder">Custom Hamper Studio</Link>
+              <Link to="/cart">Cart & Checkout</Link>
             </div>
           </div>
 
           <div>
-            <h3 className="eco-footer-heading">Customer</h3>
-
-            <div className="eco-footer-links">
-              <Link to="/login">Login</Link>
-              <Link to="/register">Create Account</Link>
+            <h3>Account & Orders</h3>
+            <div className="lux-footer-links">
+              <Link to="/my-hamper">Saved Hampers</Link>
+              <Link to="/quotations">My Quotations</Link>
               <Link to="/orders">My Orders</Link>
-              <Link to="/quotation">My Quotations</Link>
+              <Link to="/profile">Company Profile</Link>
             </div>
           </div>
 
           <div>
-            <h3 className="eco-footer-heading">Contact Us</h3>
-
-            <div className="eco-footer-contact">
-              <p>✉ support@ecogifts.com</p>
-              <p>☎ +91 XXXXX XXXXX</p>
-              <p>📍 India</p>
+            <h3>Corporate Desk</h3>
+            <div className="lux-footer-contact">
+              <div>support@ecogifts.com</div>
+              <div>+91 80 4120 9800</div>
+              <div>Bengaluru • Mumbai • Delhi NCR</div>
             </div>
           </div>
-
         </div>
 
-        <div className="eco-footer-bottom">
-          <span>© {new Date().getFullYear()} EcoGifts. All rights reserved.</span>
-          <span>Made with 🌿 for a greener future.</span>
+        <div className="lux-footer-bottom">
+          <span>© {new Date().getFullYear()} EcoGifts Corporate Platform. All rights reserved.</span>
+          <span>Crafted with vibrant sustainable design</span>
         </div>
-
       </footer>
     </>
   );

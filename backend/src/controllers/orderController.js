@@ -1,5 +1,6 @@
 import {
   cancelCustomerOrder,
+  createDirectOrder,
   createOrderFromQuotation,
   getOrderDetails,
   listCustomerOrders
@@ -26,6 +27,32 @@ export const placeOrder = async (req, res) => {
   res.status(201).json({
     success: true,
     message: "Bulk order placed successfully.",
+    order: orderJson,
+    data: orderJson
+  });
+};
+
+/**
+ * POST /api/orders/checkout
+ * Direct buyer checkout from cart items with stock reservation and Razorpay/order creation.
+ */
+export const checkoutDirectOrder = async (req, res) => {
+  const { items, deliveryAddress, deliveryDate = null, paymentMethod = "RAZORPAY" } = req.body;
+
+  const order = await createDirectOrder({
+    user: req.user,
+    items,
+    deliveryAddress,
+    deliveryDate,
+    paymentMethod
+  });
+
+  const orderJson = order.toJSON();
+  await sendOrderPlacedEmail({ user: req.user, order: orderJson });
+
+  res.status(201).json({
+    success: true,
+    message: "Order created successfully. Complete payment to confirm.",
     order: orderJson,
     data: orderJson
   });

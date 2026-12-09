@@ -54,7 +54,7 @@ const normalizeRequirements = (raw = {}) => {
  * Retrieve active products from MongoDB Atlas enriched with real-time available stock.
  */
 const fetchEligibleCatalog = async (recipientCount) => {
-  const products = await Product.find({ isActive: true }).sort({
+  const products = await Product.find({ isActive: true, approvalStatus: "APPROVED" }).sort({
     sustainabilityScore: -1,
     createdAt: -1
   });

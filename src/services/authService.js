@@ -3,13 +3,15 @@ import API from "./api";
 
 const authService = {
 
-  // Register a new corporate customer
+  // Register a new corporate buyer
   register: async (userData) => {
-    const response = await API.post(
-      "/auth/register",
-      userData
-    );
+    const response = await API.post("/auth/register", userData);
+    return response.data;
+  },
 
+  // Register a new multi-vendor seller
+  registerSeller: async (sellerData) => {
+    const response = await API.post("/auth/register/seller", sellerData);
     return response.data;
   },
 
@@ -46,17 +48,32 @@ const authService = {
     return response.data;
   },
 
+  updateProfile: async (payload) => {
+    const response = await API.put("/auth/profile", payload);
+    const updatedUser = response.data?.user || response.data?.data;
+    if (updatedUser) {
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+    }
+    return response.data;
+  },
+
   // Logout
   logout: () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
   },
 
-  // Get stored user
+  // Get stored user (normalizes legacy CUSTOMER -> BUYER)
   getCurrentUser: () => {
-    const user = localStorage.getItem("user");
-
-    return user ? JSON.parse(user) : null;
+    const raw = localStorage.getItem("user");
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed?.role === "CUSTOMER") parsed.role = "BUYER";
+      return parsed;
+    } catch {
+      return null;
+    }
   },
 
   // Check login status

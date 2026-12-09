@@ -6,6 +6,7 @@ import {
   getProfile,
   login,
   register,
+  registerSeller,
   updateProfile
 } from "../controllers/authController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
@@ -15,7 +16,7 @@ const router = Router();
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 40,
+  max: 60,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -54,6 +55,21 @@ const registerValidation = [
     .withMessage("Phone number cannot exceed 25 characters.")
 ];
 
+const sellerRegisterValidation = [
+  ...registerValidation,
+  body("businessName")
+    .trim()
+    .notEmpty()
+    .withMessage("Business / Store name is required.")
+    .isLength({ min: 2, max: 150 })
+    .withMessage("Business name must be between 2 and 150 characters."),
+  body("gstin")
+    .optional({ values: "falsy" })
+    .trim()
+    .isLength({ max: 20 })
+    .withMessage("GSTIN cannot exceed 20 characters.")
+];
+
 const loginValidation = [
   body("email")
     .trim()
@@ -75,6 +91,11 @@ const updateProfileValidation = [
     .trim()
     .isLength({ max: 150 })
     .withMessage("Company name cannot exceed 150 characters."),
+  body("businessName")
+    .optional({ values: "falsy" })
+    .trim()
+    .isLength({ max: 150 })
+    .withMessage("Business name cannot exceed 150 characters."),
   body("phone")
     .optional({ values: "falsy" })
     .trim()
@@ -83,10 +104,16 @@ const updateProfileValidation = [
 ];
 
 router.post("/register", authLimiter, registerValidation, validateRequest, register);
+router.post(
+  "/register/seller",
+  authLimiter,
+  sellerRegisterValidation,
+  validateRequest,
+  registerSeller
+);
 router.post("/login", authLimiter, loginValidation, validateRequest, login);
 router.post("/admin/login", authLimiter, loginValidation, validateRequest, adminLogin);
 
-// Support both /api/auth/me (REST spec) and /api/auth/profile (existing React frontend)
 router.get("/me", authenticate, getProfile);
 router.get("/profile", authenticate, getProfile);
 router.put("/me", authenticate, updateProfileValidation, validateRequest, updateProfile);

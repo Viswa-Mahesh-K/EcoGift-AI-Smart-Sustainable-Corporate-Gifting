@@ -1,8 +1,13 @@
 import jwt from "jsonwebtoken";
 import { User } from "../models/index.js";
 
+const normalizeRole = (role) => {
+  const upper = String(role || "").toUpperCase();
+  return upper === "CUSTOMER" ? "BUYER" : upper;
+};
+
 /**
- * Verify JWT Bearer token and attach the authenticated user to req.user.
+ * Verify JWT Bearer token and attach the active authenticated user to req.user.
  */
 export const authenticate = async (req, res, next) => {
   try {
@@ -41,6 +46,14 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated. Contact support."
+      });
+    }
+
+    user.role = normalizeRole(user.role);
     req.user = user;
     req.auth = decoded;
     next();
@@ -83,8 +96,14 @@ export const optionalAuthenticate = async (req, _res, next) => {
     }
 
     const decoded = jwt.verify(token, jwtSecret);
-    req.user = await User.findById(decoded.id);
-    req.auth = decoded;
+    const user = await User.findById(decoded.id);
+    if (user && user.isActive !== false) {
+      user.role = normalizeRole(user.role);
+      req.user = user;
+      req.auth = decoded;
+    } else {
+      req.user = null;
+    }
   } catch {
     req.user = null;
   }
