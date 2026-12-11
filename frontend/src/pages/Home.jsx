@@ -3,7 +3,45 @@ import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import { useStore } from "../context/storeContextValue";
 import productService from "../services/productService";
-import { CATEGORY_SHOWCASE } from "../utils/productVisuals";
+
+const CURATED_COLLECTIONS = [
+  {
+    title: "Luxury Gift Hampers",
+    subtitle: "Signature silk-ribboned boxes curated for milestone gifting",
+    image: "/images/hero-hamper.jpg",
+    link: "/products?category=Gift+Hampers"
+  },
+  {
+    title: "Birthday Gifts",
+    subtitle: "Thoughtful keepsakes & joyful experiences for every age",
+    image: "/images/beauty-wellness.jpg",
+    link: "/gift-detective"
+  },
+  {
+    title: "Anniversary Gifts",
+    subtitle: "Timeless heirloom watches, fragrances & keepsake chests",
+    image: "/images/watches-chrono.jpg",
+    link: "/products?category=Watches"
+  },
+  {
+    title: "Corporate Gifting",
+    subtitle: "Executive deskware & bulk welcome kits with GST billing",
+    image: "/images/electronics-desk.jpg",
+    link: "/hamper-builder"
+  },
+  {
+    title: "Festive Collections",
+    subtitle: "Handcrafted copperware, artisanal candles & celebration sets",
+    image: "/images/home-candle-copper.jpg",
+    link: "/products?category=Home+Products"
+  },
+  {
+    title: "Personalized Gifts",
+    subtitle: "Custom gift wraps, monograms & interactive 3D unboxing",
+    image: "/images/stationery-notebook.jpg",
+    link: "/3d-unboxing"
+  }
+];
 
 export default function Home() {
   const [products, setProducts] = useState([]);
@@ -25,120 +63,123 @@ export default function Home() {
       .finally(() => setLoading(false));
   }, []);
 
-  const trendingProducts = products.slice(0, 4);
-  const recommendedProducts = products.slice(4, 8).length ? products.slice(4, 8) : products.slice(0, 4);
+  const featuredProducts = products.slice(0, 4);
+  const bestSellerProducts = products.slice(4, 8).length ? products.slice(4, 8) : products.slice(0, 4);
 
   const handleNewsletter = (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    showToast("Subscribed! Your corporate gifting lookbook is on the way.", "success");
+    showToast("Subscribed to the GoldenGifts Lookbook & Private Offers.", "success");
     setEmail("");
   };
 
   return (
     <>
       <style>{`
-        .home-hero {
-          background: radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.22), transparent 40%),
-                      radial-gradient(circle at 18% 85%, rgba(249, 115, 22, 0.24), transparent 45%),
-                      linear-gradient(135deg, #0f172a 0%, #1e1b4b 56%, #312e81 100%);
-          color: #ffffff;
+        .gg-hero {
+          background:
+            radial-gradient(circle at 82% 28%, rgba(201, 154, 69, 0.14), transparent 44%),
+            radial-gradient(circle at 12% 75%, rgba(6, 75, 53, 0.06), transparent 42%),
+            #FFF8F1;
           padding: 64px 5% 76px;
-          position: relative;
-          overflow: hidden;
+          border-bottom: 1px solid #EADBC8;
         }
 
-        .home-hero-inner {
+        .gg-hero-inner {
           max-width: 1320px;
           margin: 0 auto;
           display: grid;
           grid-template-columns: 1.05fr 1fr;
-          gap: 44px;
+          gap: 54px;
           align-items: center;
         }
 
-        .hero-kicker {
+        .gg-hero-kicker {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 7px 14px;
+          padding: 6px 14px;
           border-radius: 999px;
-          background: rgba(237, 233, 254, 0.14);
-          border: 1px solid rgba(196, 181, 253, 0.35);
-          color: #ddd6fe;
-          font-size: 12px;
+          background: #F7EFE5;
+          border: 1px solid rgba(201, 154, 69, 0.45);
+          color: #064B35;
+          font-size: 11.5px;
           font-weight: 700;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          margin-bottom: 22px;
+        }
+
+        .gg-hero-title {
+          font-family: var(--font-display);
+          font-size: clamp(40px, 4.8vw, 64px);
+          font-weight: 700;
+          line-height: 1.08;
+          color: #064B35;
           margin-bottom: 20px;
         }
 
-        .hero-title {
-          font-size: clamp(36px, 4.6vw, 58px);
-          font-weight: 800;
-          line-height: 1.07;
-          margin-bottom: 18px;
+        .gg-hero-title em {
+          font-style: italic;
+          color: #C99A45;
+          font-weight: 600;
         }
 
-        .hero-title span {
-          background: linear-gradient(135deg, #fb923c, #fbbf24);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-
-        .hero-sub {
-          color: #cbd5e1;
+        .gg-hero-sub {
+          color: #525252;
           font-size: 16.5px;
-          line-height: 1.7;
-          max-width: 540px;
-          margin-bottom: 28px;
+          line-height: 1.75;
+          max-width: 520px;
+          margin-bottom: 30px;
         }
 
-        .hero-cta-row {
+        .gg-hero-ctas {
           display: flex;
           gap: 14px;
           flex-wrap: wrap;
-          margin-bottom: 34px;
+          margin-bottom: 36px;
         }
 
-        .hero-metrics {
+        .gg-hero-metrics {
           display: grid;
           grid-template-columns: repeat(3, minmax(110px, 1fr));
-          gap: 16px;
+          gap: 14px;
           max-width: 520px;
         }
 
-        .hero-metric {
-          background: rgba(255, 255, 255, 0.07);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+        .gg-hero-stat {
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
           border-radius: 14px;
-          padding: 14px;
+          padding: 14px 16px;
         }
 
-        .hero-metric strong {
+        .gg-hero-stat strong {
           display: block;
           font-family: var(--font-display);
           font-size: 22px;
-          color: #ffffff;
+          color: #064B35;
         }
 
-        .hero-metric span {
+        .gg-hero-stat span {
           font-size: 12px;
-          color: #cbd5e1;
+          color: #6e6a63;
         }
 
-        .hero-visual-wrap {
+        .gg-hero-visual {
           position: relative;
         }
 
-        .hero-image-frame {
+        .gg-hero-frame {
           border-radius: 26px;
           overflow: hidden;
-          border: 1px solid rgba(255, 255, 255, 0.22);
-          box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
-          aspect-ratio: 16 / 10;
-          background: #1e1b4b;
+          border: 1.5px solid rgba(201, 154, 69, 0.55);
+          box-shadow: 0 28px 64px rgba(11, 56, 41, 0.14);
+          aspect-ratio: 5 / 4;
+          background: #F7EFE5;
         }
 
-        .hero-image-frame img {
+        .gg-hero-frame img {
           width: 100%;
           height: 100%;
           object-fit: cover;
@@ -146,491 +187,419 @@ export default function Home() {
           transition: transform 0.6s ease;
         }
 
-        .hero-visual-wrap:hover .hero-image-frame img {
-          transform: scale(1.04);
+        .gg-hero-visual:hover .gg-hero-frame img {
+          transform: scale(1.03);
         }
 
-        .hero-float-card {
+        .gg-hero-badge-card {
           position: absolute;
-          bottom: -18px;
-          left: 22px;
-          background: rgba(253, 251, 247, 0.96);
-          color: var(--navy);
-          padding: 14px 18px;
+          bottom: -20px;
+          left: 24px;
+          right: 24px;
+          max-width: 380px;
+          background: #FFF8F1;
+          border: 1px solid #C99A45;
           border-radius: 16px;
-          box-shadow: var(--shadow-lg);
+          padding: 14px 18px;
+          box-shadow: 0 14px 36px rgba(11, 56, 41, 0.16);
           display: flex;
           align-items: center;
+          justify-content: space-between;
           gap: 12px;
-          animation: floatBob 4s ease-in-out infinite;
+          text-decoration: none;
         }
 
-        @keyframes floatBob {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-6px); }
-        }
-
-        .hero-float-badge {
-          width: 40px;
-          height: 40px;
-          border-radius: 12px;
-          background: linear-gradient(135deg, #f97316, #fb923c);
-          color: #ffffff;
-          display: grid;
-          place-items: center;
-          font-size: 19px;
-        }
-
-        /* Sections */
-        .home-section {
+        .gg-section {
           max-width: 1320px;
           margin: 0 auto;
-          padding: 64px 5% 0;
+          padding: 68px 5% 0;
         }
 
-        .section-head {
+        .gg-section-head {
           display: flex;
           align-items: flex-end;
           justify-content: space-between;
           gap: 16px;
           flex-wrap: wrap;
-          margin-bottom: 28px;
+          margin-bottom: 30px;
         }
 
-        .section-eyebrow {
-          font-size: 12px;
-          font-weight: 800;
+        .gg-eyebrow {
+          font-size: 11.5px;
+          font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.08em;
-          color: var(--electric-blue);
+          letter-spacing: 0.1em;
+          color: #C99A45;
           margin-bottom: 6px;
         }
 
-        .section-title {
-          font-size: clamp(24px, 3vw, 34px);
-          color: var(--navy);
+        .gg-section-title {
+          font-family: var(--font-display);
+          font-size: clamp(26px, 3vw, 36px);
+          color: #064B35;
         }
 
-        /* Category Showcase Grid */
-        .cat-grid {
+        .gg-collections-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 18px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 20px;
         }
 
-        .cat-card {
-          position: relative;
-          border-radius: 20px;
+        .gg-collection-card {
+          background: #FFFFFF;
+          border: 1px solid #EADBC8;
+          border-radius: 18px;
           overflow: hidden;
           text-decoration: none;
-          background: #ffffff;
-          border: 1px solid var(--border);
-          box-shadow: var(--shadow-sm);
-          transition: transform 0.28s ease, box-shadow 0.28s ease;
+          display: flex;
+          flex-direction: column;
+          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
 
-        .cat-card:hover {
-          transform: translateY(-6px);
-          box-shadow: var(--shadow-md);
+        .gg-collection-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 14px 32px rgba(11, 56, 41, 0.08);
+          border-color: #C99A45;
         }
 
-        .cat-card-img {
-          aspect-ratio: 4 / 3;
+        .gg-collection-img {
+          aspect-ratio: 16 / 10;
           overflow: hidden;
-          background: var(--lavender-bg);
+          background: #F7EFE5;
         }
 
-        .cat-card-img img {
+        .gg-collection-img img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          transition: transform 0.45s ease;
+          transition: transform 0.5s ease;
         }
 
-        .cat-card:hover .cat-card-img img {
-          transform: scale(1.08);
+        .gg-collection-card:hover .gg-collection-img img {
+          transform: scale(1.06);
         }
 
-        .cat-card-body {
-          padding: 15px 16px;
+        .gg-collection-body {
+          padding: 18px 20px;
+          background: #FFF8F1;
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          gap: 12px;
+          flex: 1;
         }
 
-        .cat-card-body h3 {
-          font-size: 16px;
-          color: var(--navy);
-          margin-bottom: 3px;
+        .gg-collection-body h3 {
+          font-family: var(--font-display);
+          font-size: 20px;
+          color: #064B35;
+          margin-bottom: 4px;
         }
 
-        .cat-card-body p {
+        .gg-collection-body p {
           margin: 0;
-          font-size: 12px;
-          color: var(--text-subtle);
+          font-size: 13px;
+          color: #6e6a63;
+          line-height: 1.45;
         }
 
-        .cat-arrow {
-          width: 32px;
-          height: 32px;
+        .gg-collection-arrow {
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
-          background: var(--lavender-bg);
-          color: var(--indigo);
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
+          color: #C99A45;
           display: grid;
           place-items: center;
-          font-weight: 800;
+          font-weight: 700;
           flex-shrink: 0;
         }
 
-        /* Product Grid */
-        .home-product-grid {
+        .gg-product-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
           gap: 20px;
         }
 
-        /* Promo Banners */
-        .promo-grid {
-          display: grid;
-          grid-template-columns: 1.15fr 1fr;
-          gap: 22px;
-        }
-
-        .promo-banner {
-          border-radius: 24px;
-          padding: 32px;
-          display: grid;
-          grid-template-columns: 1.2fr 0.9fr;
-          gap: 20px;
-          align-items: center;
-          overflow: hidden;
-          position: relative;
-          box-shadow: var(--shadow-md);
-        }
-
-        .promo-banner-navy {
-          background: linear-gradient(135deg, #0f172a 0%, #2563eb 100%);
-          color: #ffffff;
-        }
-
-        .promo-banner-orange {
-          background: linear-gradient(135deg, #fff7ed 0%, #ede9fe 100%);
-          border: 1px solid rgba(249, 115, 22, 0.25);
-          color: var(--navy);
-        }
-
-        .promo-banner img {
-          width: 100%;
-          aspect-ratio: 1 / 1;
-          object-fit: cover;
-          border-radius: 18px;
-          box-shadow: var(--shadow-md);
-          transition: transform 0.4s ease;
-        }
-
-        .promo-banner:hover img {
-          transform: scale(1.05) rotate(-1deg);
-        }
-
-        /* Newsletter */
-        .newsletter-card {
-          margin: 64px auto 72px;
+        .gg-atelier-band {
           max-width: 1320px;
+          margin: 68px auto 0;
           padding: 0 5%;
         }
 
-        .newsletter-inner {
-          background: linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #2563eb 100%);
-          border-radius: 28px;
-          padding: 48px 42px;
-          color: #ffffff;
-          display: flex;
+        .gg-atelier-card {
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
+          border-radius: 24px;
+          padding: 40px 42px;
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 32px;
           align-items: center;
-          justify-content: space-between;
-          gap: 28px;
-          flex-wrap: wrap;
-          box-shadow: var(--shadow-lg);
         }
 
-        .newsletter-form {
+        .gg-atelier-card img {
+          width: 100%;
+          aspect-ratio: 16 / 10;
+          object-fit: cover;
+          border-radius: 18px;
+          border: 1px solid rgba(201, 154, 69, 0.45);
+        }
+
+        .gg-newsletter {
+          max-width: 1320px;
+          margin: 68px auto 72px;
+          padding: 0 5%;
+        }
+
+        .gg-newsletter-box {
+          background: #0B3829;
+          color: #FFF8F1;
+          border: 1px solid rgba(201, 154, 69, 0.4);
+          border-radius: 24px;
+          padding: 42px 44px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 24px;
+        }
+
+        .gg-newsletter-form {
           display: flex;
           gap: 10px;
           flex-wrap: wrap;
-          flex: 1;
-          max-width: 470px;
+          min-width: 300px;
         }
 
-        .newsletter-form input {
+        .gg-newsletter-form input {
           flex: 1;
           min-width: 220px;
-          padding: 14px 16px;
-          border-radius: 12px;
-          border: 1px solid rgba(255, 255, 255, 0.25);
-          background: rgba(255, 255, 255, 0.14);
-          color: #ffffff;
+          padding: 12px 16px;
+          border-radius: 10px;
+          border: 1px solid rgba(201, 154, 69, 0.45);
+          background: #FFF8F1;
+          color: #252525;
           font-size: 14px;
         }
 
-        .newsletter-form input::placeholder {
-          color: #cbd5e1;
-        }
-
-        @media (max-width: 1080px) {
-          .home-hero-inner,
-          .promo-grid {
-            grid-template-columns: 1fr;
+        @media (max-width: 1100px) {
+          .gg-product-grid {
+            grid-template-columns: repeat(2, 1fr);
           }
-          .cat-grid,
-          .home-product-grid {
+          .gg-collections-grid {
             grid-template-columns: repeat(2, 1fr);
           }
         }
 
-        @media (max-width: 600px) {
-          .cat-grid,
-          .home-product-grid,
-          .promo-banner {
+        @media (max-width: 860px) {
+          .gg-hero-inner,
+          .gg-atelier-card {
             grid-template-columns: 1fr;
           }
-          .hero-float-card {
-            position: static;
-            margin-top: 14px;
-          }
-          .newsletter-inner {
-            padding: 32px 22px;
+          .gg-collections-grid,
+          .gg-product-grid {
+            grid-template-columns: 1fr;
           }
         }
       `}</style>
 
       {/* HERO SECTION */}
-      <section className="home-hero">
-        <div className="home-hero-inner">
+      <section className="gg-hero">
+        <div className="gg-hero-inner">
           <div>
-            <div className="hero-kicker">
-              ✦ AI-Powered Sustainable Corporate Gifting & Lifestyle
-            </div>
-            <h1 className="hero-title">
-              Gifting That Feels <span>Iconic</span> & Greener.
+            <span className="gg-hero-kicker">✦ GoldenGifts Luxury Atelier</span>
+            <h1 className="gg-hero-title">
+              Gifts for <em>Every</em> Occasion.
             </h1>
-            <p className="hero-sub">
-              Discover curated electronics, watches, eco-apparel, wellness sets, and custom
-              gift hampers—backed by instant Gemini AI curation, GST quotations, and bulk
-              fulfillment.
+            <p className="gg-hero-sub">
+              Thoughtfully curated hampers, timeless lifestyle keepsakes, and bespoke 3D gift
+              presentation — crafted in deep emerald elegance for personal celebrations and
+              distinguished corporate teams.
             </p>
-            <div className="hero-cta-row">
-              <Link to="/products" className="btn btn-accent">
-                Shop Collection →
+
+            <div className="gg-hero-ctas">
+              <Link to="/products" className="btn btn-primary">
+                Explore Collections
               </Link>
-              <Link to="/hamper-builder" className="btn btn-primary">
-                Build Custom Hamper
-              </Link>
-              <Link
-                to="/recommendations"
-                className="btn btn-outline"
-                style={{ background: "rgba(255,255,255,0.12)", color: "#fff", borderColor: "rgba(255,255,255,0.28)" }}
-              >
-                Ask AI Advisor
+              <Link to="/gift-detective" className="btn btn-outline">
+                Find a Gift ✦
               </Link>
             </div>
 
-            <div className="hero-metrics">
-              <div className="hero-metric">
-                <strong>12% Off</strong>
-                <span>Bulk Tier Savings</span>
+            <div className="gg-hero-metrics">
+              <div className="gg-hero-stat">
+                <strong>15+</strong>
+                <span>Curated Collections</span>
               </div>
-              <div className="hero-metric">
-                <strong>100%</strong>
-                <span>Verified Stock</span>
+              <div className="gg-hero-stat">
+                <strong>3D</strong>
+                <span>Fullscreen Unboxing</span>
               </div>
-              <div className="hero-metric">
-                <strong>Instant</strong>
-                <span>PDF Quotations</span>
+              <div className="gg-hero-stat">
+                <strong>Up to 12%</strong>
+                <span>Corporate Savings</span>
               </div>
             </div>
           </div>
 
-          <div className="hero-visual-wrap">
-            <div className="hero-image-frame">
-              <img
-                src="/images/hero-hamper.jpg"
-                alt="Luxury sustainable corporate gift hamper"
-              />
+          <div className="gg-hero-visual">
+            <div className="gg-hero-frame">
+              <img src="/images/hero-hamper.jpg" alt="GoldenGifts luxury ribboned gift box" />
             </div>
-            <div className="hero-float-card">
-              <div className="hero-float-badge">🎁</div>
+            <Link to="/3d-unboxing" className="gg-hero-badge-card">
               <div>
-                <strong style={{ display: "block", fontSize: 14 }}>
-                  Executive Welcome Box
+                <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#C99A45" }}>
+                  Interactive Preview
+                </div>
+                <strong style={{ fontSize: 15, color: "#064B35", fontFamily: "var(--font-display)" }}>
+                  Open 3D Gift Unboxing Atelier
                 </strong>
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Curated with real-time stock & GST pricing
-                </span>
               </div>
-            </div>
+              <span className="btn btn-primary btn-sm">▶ Play</span>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* FEATURED CATEGORIES */}
-      <section className="home-section">
-        <div className="section-head">
+      {/* EXPLORE OUR COLLECTIONS */}
+      <section className="gg-section">
+        <div className="gg-section-head">
           <div>
-            <div className="section-eyebrow">Shop By Category</div>
-            <h2 className="section-title">Featured Collections</h2>
+            <div className="gg-eyebrow">Curated Houses</div>
+            <h2 className="gg-section-title">Explore Our Collections</h2>
           </div>
           <Link to="/products" className="btn btn-outline">
-            Explore All Categories →
+            View All Categories →
           </Link>
         </div>
 
-        <div className="cat-grid">
-          {CATEGORY_SHOWCASE.map((cat) => (
-            <Link
-              key={cat.key}
-              to={`/products?category=${encodeURIComponent(cat.label)}`}
-              className="cat-card"
-            >
-              <div className="cat-card-img">
-                <img src={cat.image} alt={cat.label} loading="lazy" />
+        <div className="gg-collections-grid">
+          {CURATED_COLLECTIONS.map((col) => (
+            <Link key={col.title} to={col.link} className="gg-collection-card">
+              <div className="gg-collection-img">
+                <img src={col.image} alt={col.title} loading="lazy" />
               </div>
-              <div className="cat-card-body">
+              <div className="gg-collection-body">
                 <div>
-                  <h3>{cat.label}</h3>
-                  <p>{cat.tagline}</p>
+                  <h3>{col.title}</h3>
+                  <p>{col.subtitle}</p>
                 </div>
-                <span className="cat-arrow">→</span>
+                <span className="gg-collection-arrow">→</span>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* TRENDING PRODUCTS */}
-      <section className="home-section">
-        <div className="section-head">
+      {/* FEATURED PRODUCTS */}
+      <section className="gg-section">
+        <div className="gg-section-head">
           <div>
-            <div className="section-eyebrow">Trending Now</div>
-            <h2 className="section-title">Best-Selling Sustainable Picks</h2>
+            <div className="gg-eyebrow">Signature Selection</div>
+            <h2 className="gg-section-title">Featured Products</h2>
           </div>
           <Link to="/products" className="btn btn-primary">
-            View Full Catalog
+            Explore Full Boutique
           </Link>
         </div>
 
         {loading ? (
-          <div className="home-product-grid">
+          <div className="gg-product-grid">
             {[1, 2, 3, 4].map((n) => (
               <div key={n} className="skeleton" style={{ height: 340 }} />
             ))}
           </div>
         ) : (
-          <div className="home-product-grid">
-            {trendingProducts.map((product) => (
+          <div className="gg-product-grid">
+            {featuredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
       </section>
 
-      {/* SPECIAL OFFERS & PROMO BANNERS */}
-      <section className="home-section">
-        <div className="promo-grid">
-          <div className="promo-banner promo-banner-navy">
-            <div>
-              <span
-                className="pill-badge"
-                style={{ background: "rgba(249,115,22,0.22)", color: "#fed7aa", marginBottom: 12 }}
-              >
-                Bulk Corporate Offer
-              </span>
-              <h3 style={{ fontSize: 26, marginBottom: 10 }}>
-                Save up to 12% on Team Welcome Kits
-              </h3>
-              <p style={{ color: "#cbd5e1", fontSize: 14, lineHeight: 1.6, marginBottom: 18 }}>
-                Mix tech, drinkware, watches, and organic wellness into bespoke hampers with
-                instant PDF quotes.
-              </p>
-              <Link to="/hamper-builder" className="btn btn-accent">
-                Launch Hamper Studio
+      {/* BESPOKE HAMPER & 3D PERSONALIZATION BANNER */}
+      <section className="gg-atelier-band">
+        <div className="gg-atelier-card">
+          <div>
+            <span className="pill-badge" style={{ marginBottom: 14 }}>
+              Bespoke Atelier Experience
+            </span>
+            <h2 style={{ fontSize: "clamp(26px, 3vw, 36px)", color: "#064B35", marginBottom: 12 }}>
+              Personalize Box Wrapping, Silk Ribbons &amp; 3D Unboxing
+            </h2>
+            <p style={{ color: "#525252", fontSize: 15, lineHeight: 1.7, marginBottom: 22 }}>
+              Compose custom multi-item hampers, select emerald or velvet boxes paired with champagne
+              gold ribbons, craft a keepsake greeting card, and preview the unboxing in fullscreen 3D
+              before checkout.
+            </p>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Link to="/hamper-builder" className="btn btn-primary">
+                Design a Custom Hamper
+              </Link>
+              <Link to="/3d-unboxing" className="btn btn-outline">
+                Open 3D Unbox Studio
               </Link>
             </div>
-            <img src="/images/watches-chrono.jpg" alt="Executive Watch Collection" />
           </div>
-
-          <div className="promo-banner promo-banner-orange">
-            <div>
-              <span
-                className="pill-badge"
-                style={{ background: "#4f46e5", color: "#fff", marginBottom: 12 }}
-              >
-                Gemini AI Powered
-              </span>
-              <h3 style={{ fontSize: 24, marginBottom: 10 }}>
-                Smart Gift Matching in Seconds
-              </h3>
-              <p style={{ color: "#475569", fontSize: 14, lineHeight: 1.6, marginBottom: 18 }}>
-                Describe your occasion, headcount, and budget—our AI curates verified in-stock
-                combos.
-              </p>
-              <Link to="/recommendations" className="btn btn-navy">
-                Try AI Advisor →
-              </Link>
-            </div>
-            <img src="/images/beauty-wellness.jpg" alt="Botanical Wellness Hampers" />
-          </div>
+          <img src="/images/watches-chrono.jpg" alt="Curated luxury keepsake presentation" />
         </div>
       </section>
 
-      {/* NEW ARRIVALS / RECOMMENDED */}
-      <section className="home-section">
-        <div className="section-head">
+      {/* BEST SELLERS */}
+      <section className="gg-section">
+        <div className="gg-section-head">
           <div>
-            <div className="section-eyebrow">New Arrivals & Curated Picks</div>
-            <h2 className="section-title">Recommended For Your Team</h2>
+            <div className="gg-eyebrow">Client Favorites</div>
+            <h2 className="gg-section-title">Best Sellers</h2>
           </div>
           <Link to="/recommendations" className="btn btn-outline">
-            Personalize With AI →
+            AI Gift Recommendations →
           </Link>
         </div>
 
         {loading ? (
-          <div className="home-product-grid">
+          <div className="gg-product-grid">
             {[1, 2, 3, 4].map((n) => (
               <div key={n} className="skeleton" style={{ height: 340 }} />
             ))}
           </div>
         ) : (
-          <div className="home-product-grid">
-            {recommendedProducts.map((product) => (
+          <div className="gg-product-grid">
+            {bestSellerProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         )}
       </section>
 
-      {/* NEWSLETTER */}
-      <section className="newsletter-card">
-        <div className="newsletter-inner">
-          <div style={{ maxWidth: 520 }}>
-            <h2 style={{ fontSize: 28, marginBottom: 8 }}>
-              Get Seasonal Gifting Lookbooks & Exclusive Bulk Deals
+      {/* PRIVATE LOOKBOOK NEWSLETTER */}
+      <section className="gg-newsletter">
+        <div className="gg-newsletter-box">
+          <div style={{ maxWidth: 540 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#C99A45", marginBottom: 8 }}>
+              GoldenGifts Private Concierge
+            </div>
+            <h2 style={{ fontSize: 28, color: "#FFF8F1", marginBottom: 8 }}>
+              Receive Seasonal Lookbooks &amp; Bespoke Corporate Privilege Offers
             </h2>
-            <p style={{ color: "#cbd5e1", fontSize: 14.5, lineHeight: 1.6 }}>
-              Join 1,500+ HR & procurement leaders receiving curated eco-gifting ideas and
-              early-bird festive discounts.
+            <p style={{ color: "rgba(255, 248, 241, 0.8)", fontSize: 14, lineHeight: 1.65, margin: 0 }}>
+              Join discerning gift buyers and executive teams receiving early access to festive
+              editions and bulk gifting guides.
             </p>
           </div>
-          <form className="newsletter-form" onSubmit={handleNewsletter}>
+          <form className="gg-newsletter-form" onSubmit={handleNewsletter}>
             <input
               type="email"
               required
-              placeholder="Enter your work email..."
+              placeholder="Enter your email address..."
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <button type="submit" className="btn btn-accent">
-              Subscribe
+            <button type="submit" className="btn btn-gold">
+              Join List
             </button>
           </form>
         </div>

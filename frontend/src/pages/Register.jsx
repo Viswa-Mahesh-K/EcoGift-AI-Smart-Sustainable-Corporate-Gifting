@@ -40,45 +40,47 @@ export default function Register() {
       <style>{`
         .reg-shell {
           width: 100%;
-          max-width: 940px;
+          max-width: 960px;
           display: grid;
           grid-template-columns: 1fr 1fr;
-          background: #ffffff;
-          border-radius: 28px;
+          background: #FFFFFF;
+          border-radius: 24px;
           overflow: hidden;
-          border: 1px solid var(--border);
+          border: 1px solid #EADBC8;
           box-shadow: var(--shadow-lg);
         }
 
         .reg-visual {
-          background: linear-gradient(155deg, #1e1b4b 0%, #312e81 55%, #f97316 140%);
-          color: #ffffff;
+          background: linear-gradient(155deg, #0B3829 0%, #064B35 100%);
+          color: #FFF8F1;
           padding: 40px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
+          border-right: 1px solid rgba(201, 154, 69, 0.35);
         }
 
         .reg-visual img {
           width: 100%;
           aspect-ratio: 16 / 10;
           object-fit: cover;
-          border-radius: 18px;
+          border-radius: 16px;
           margin-top: 20px;
-          border: 1px solid rgba(255, 255, 255, 0.22);
+          border: 1px solid rgba(201, 154, 69, 0.45);
         }
 
         .reg-form-pane {
           padding: 38px 40px;
+          background: #FFF8F1;
         }
 
         .reg-field {
           width: 100%;
           padding: 12px 14px;
           margin: 6px 0 14px;
-          border-radius: 12px;
-          border: 1.5px solid var(--border);
-          background: var(--cream);
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFFFFF;
           font-size: 14px;
         }
 
@@ -95,27 +97,26 @@ export default function Register() {
       <div className="reg-shell">
         <div className="reg-visual">
           <div>
-            <span className="pill-badge" style={{ background: "rgba(255,255,255,0.2)", color: "#fff", marginBottom: 14 }}>
-              Corporate Onboarding
+            <span className="pill-badge" style={{ background: "rgba(255,248,241,0.1)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 14 }}>
+              Client Atelier Onboarding
             </span>
-            <h2 style={{ fontSize: 30, marginBottom: 10 }}>
-              Launch Your Branded Sustainable Gifting
+            <h2 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 10 }}>
+              Launch Your Bespoke Gifting Account
             </h2>
-            <p style={{ color: "#e0e7ff", lineHeight: 1.65, fontSize: 14.5 }}>
-              Unlock AI gift curation, custom hamper boxes, instant PDF quotes, and bulk order
-              tracking for your company.
+            <p style={{ color: "rgba(247,239,229,0.8)", lineHeight: 1.65, fontSize: 14.5 }}>
+              Unlock AI gift curation, silk-ribboned custom hampers, instant GST quotes, and interactive 3D unboxing.
             </p>
           </div>
-          <img src="/images/beauty-wellness.jpg" alt="Sustainable corporate gifting" />
+          <img src="/images/beauty-wellness.jpg" alt="GoldenGifts luxury gifting" />
         </div>
 
         <form className="reg-form-pane" onSubmit={handleSubmit}>
-          <h1 style={{ fontSize: 28, marginBottom: 6 }}>Create Account</h1>
-          <p style={{ color: "var(--text-subtle)", fontSize: 14, marginBottom: 20 }}>
-            Set up your corporate buyer profile in seconds.
+          <h1 style={{ fontSize: 28, color: "#064B35", marginBottom: 6 }}>Create Account</h1>
+          <p style={{ color: "#6e6a63", fontSize: 14, marginBottom: 20 }}>
+            Set up your personal or corporate buyer profile in seconds.
           </p>
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Full Name</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>Full Name</label>
           <input
             className="reg-field"
             name="name"
@@ -125,17 +126,17 @@ export default function Register() {
             required
           />
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Company Name</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>Company / Organization</label>
           <input
             className="reg-field"
             name="companyName"
             value={form.companyName}
             onChange={handleChange}
-            placeholder="EcoCorp Solutions Pvt Ltd"
+            placeholder="GoldenGifts Partner Pvt Ltd"
             required
           />
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Work Email</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>Email Address</label>
           <input
             className="reg-field"
             name="email"
@@ -146,7 +147,7 @@ export default function Register() {
             required
           />
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Password (min 6 chars)</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>Password (min 6 chars)</label>
           <input
             className="reg-field"
             name="password"
@@ -166,16 +167,16 @@ export default function Register() {
             style={{ width: "100%", marginBottom: 14 }}
             disabled={loading}
           >
-            {loading ? "Creating account..." : "Create Corporate Account →"}
+            {loading ? "Creating account..." : "Create Account →"}
           </button>
 
-          <p style={{ fontSize: 13.5, color: "var(--text-subtle)", textAlign: "center" }}>
+          <p style={{ fontSize: 13.5, color: "#6e6a63", textAlign: "center" }}>
             Already registered?{" "}
-            <Link to="/login" style={{ color: "var(--orange-deep)", fontWeight: 700 }}>
+            <Link to="/login" style={{ color: "#064B35", fontWeight: 700 }}>
               Sign In
             </Link>{" "}
             ·{" "}
-            <Link to="/register/seller" style={{ color: "var(--electric-blue)", fontWeight: 700 }}>
+            <Link to="/register/seller" style={{ color: "#C99A45", fontWeight: 700 }}>
               Become a Seller
             </Link>
           </p>

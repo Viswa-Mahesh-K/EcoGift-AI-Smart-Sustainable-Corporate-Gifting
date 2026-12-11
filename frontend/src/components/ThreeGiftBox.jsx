@@ -3,6 +3,39 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { resolveProductImage } from "../utils/productVisuals";
 
+const playUnboxingChime = (stepNum) => {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = {
+      2: [523.25, 659.25],
+      3: [587.33, 783.99],
+      4: [659.25, 880.0],
+      5: [783.99, 1046.5],
+      6: [1046.5, 1318.51]
+    }[stepNum];
+    if (!notes) return;
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + idx * 0.09;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.exponentialRampToValueAtTime(0.06, start + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.52);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 750);
+  } catch {
+    // audio unavailable
+  }
+};
+
 const STEP_LABELS = [
   { step: 1, label: "1. Closed Box" },
   { step: 2, label: "2. Remove Ribbon" },
@@ -154,7 +187,7 @@ const buildGreetingCardTexture = ({
   ctx.textAlign = "right";
   ctx.font = `bold 22px ${fontFamily}`;
   ctx.fillStyle = accent;
-  ctx.fillText(`From: ${senderName || "EcoGifts Sender"}`, 582, 384);
+  ctx.fillText(`From: ${senderName || "GoldenGifts Atelier"}`, 582, 384);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -169,28 +202,28 @@ const buildFallbackProductTexture = (name, category, price) => {
   const ctx = canvas.getContext("2d");
 
   const grad = ctx.createLinearGradient(0, 0, 360, 360);
-  grad.addColorStop(0, "#1e1b4b");
-  grad.addColorStop(1, "#2563eb");
+  grad.addColorStop(0, "#0B3829");
+  grad.addColorStop(1, "#064B35");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 360, 360);
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#FFF8F1";
   ctx.fillRect(16, 16, 328, 328);
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = "#F7EFE5";
   ctx.fillRect(24, 24, 312, 210);
-  ctx.fillStyle = "#4f46e5";
+  ctx.fillStyle = "#C99A45";
   ctx.textAlign = "center";
-  ctx.font = "bold 20px sans-serif";
-  ctx.fillText(String(category || "Sustainable Gift").slice(0, 24), 180, 118);
+  ctx.font = "bold 20px Georgia, serif";
+  ctx.fillText(String(category || "Luxury Selection").slice(0, 24), 180, 118);
 
-  ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 22px sans-serif";
+  ctx.fillStyle = "#252525";
+  ctx.font = "bold 22px Georgia, serif";
   const words = wrapLines(ctx, name || "Curated Gift", 290).slice(0, 2);
   words.forEach((ln, i) => ctx.fillText(ln, 180, 266 + i * 28));
 
   if (price) {
-    ctx.fillStyle = "#ea580c";
+    ctx.fillStyle = "#064B35";
     ctx.font = "bold 20px sans-serif";
     ctx.fillText(`₹${Number(price).toLocaleString("en-IN")}`, 180, 326);
   }
@@ -203,8 +236,8 @@ const buildFallbackProductTexture = (name, category, price) => {
 
 export default function ThreeGiftBox({
   isOpen = false,
-  boxColor = "#1e1b4b",
-  ribbonColor = "#f97316",
+  boxColor = "#064B35",
+  ribbonColor = "#C99A45",
   wrapStyle = "Classic",
   boxSize = "MEDIUM",
   items = [],
@@ -221,14 +254,23 @@ export default function ThreeGiftBox({
   onStepChange = null,
   height = 420
 }) {
+  const wrapperRef = useRef(null);
   const mountRef = useRef(null);
   const controlsRef = useRef(null);
   const cameraRef = useRef(null);
   const [internalStep, setInternalStep] = useState(isOpen ? 6 : 1);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isFallbackFullscreen, setIsFallbackFullscreen] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const [webglFailed, setWebglFailed] = useState(false);
 
+  const isFullscreen = isNativeFullscreen || isFallbackFullscreen;
   const activeStep = animationStep !== null ? animationStep : internalStep;
+  const activeStepRef = useRef(activeStep);
+  useEffect(() => {
+    activeStepRef.current = activeStep;
+  }, [activeStep]);
 
   const setStep = (next) => {
     setInternalStep(next);
@@ -247,15 +289,37 @@ export default function ThreeGiftBox({
   useEffect(() => {
     if (!isPlaying) return undefined;
     const timer = setInterval(() => {
-      setInternalStep((prev) => {
-        const next = prev >= 6 ? 6 : prev + 1;
-        if (typeof onStepChange === "function") onStepChange(next);
-        if (next >= 6) setIsPlaying(false);
-        return next;
-      });
+      const current = activeStepRef.current;
+      const next = current >= 6 ? 6 : current + 1;
+      activeStepRef.current = next;
+      setInternalStep(next);
+      if (typeof onStepChange === "function") onStepChange(next);
+      if (soundOn && next > current) playUnboxingChime(next);
+      if (next >= 6) setIsPlaying(false);
     }, 1150);
     return () => clearInterval(timer);
-  }, [isPlaying, onStepChange]);
+  }, [isPlaying, onStepChange, soundOn]);
+
+  // Sync native browser Fullscreen API + Escape key for fallback fullscreen
+  useEffect(() => {
+    const onFsChange = () => {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      setIsNativeFullscreen(Boolean(fsEl && wrapperRef.current && fsEl === wrapperRef.current));
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape" && isFallbackFullscreen) {
+        setIsFallbackFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    document.addEventListener("webkitfullscreenchange", onFsChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      document.removeEventListener("webkitfullscreenchange", onFsChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isFallbackFullscreen]);
 
   const normalizedItems = useMemo(
     () =>
@@ -340,8 +404,12 @@ export default function ThreeGiftBox({
     }
 
     const width = container.clientWidth || 560;
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
+    renderer.domElement.style.maxWidth = "100%";
+    renderer.domElement.style.display = "block";
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.innerHTML = "";
@@ -766,18 +834,32 @@ export default function ThreeGiftBox({
     };
     animate();
 
-    const onResize = () => {
+    const syncViewportSize = () => {
       if (!container) return;
       const w = container.clientWidth || 560;
-      camera.aspect = w / height;
+      const h = container.clientHeight || height;
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, height);
+      renderer.setSize(w, h, false);
     };
-    window.addEventListener("resize", onResize);
+
+    const onFullscreenResize = () => {
+      requestAnimationFrame(syncViewportSize);
+      setTimeout(syncViewportSize, 80);
+    };
+
+    const resizeObs = typeof ResizeObserver !== "undefined" ? new ResizeObserver(syncViewportSize) : null;
+    if (resizeObs) resizeObs.observe(container);
+    window.addEventListener("resize", syncViewportSize);
+    document.addEventListener("fullscreenchange", onFullscreenResize);
+    document.addEventListener("webkitfullscreenchange", onFullscreenResize);
 
     return () => {
       cancelAnimationFrame(animationId);
-      window.removeEventListener("resize", onResize);
+      if (resizeObs) resizeObs.disconnect();
+      window.removeEventListener("resize", syncViewportSize);
+      document.removeEventListener("fullscreenchange", onFullscreenResize);
+      document.removeEventListener("webkitfullscreenchange", onFullscreenResize);
       controls.dispose();
       disposableTextures.forEach((tx) => tx.dispose());
       renderer.dispose();
@@ -806,6 +888,52 @@ export default function ThreeGiftBox({
   const handleReplay = () => {
     setStep(1);
     setIsPlaying(true);
+  };
+
+  const handleTogglePlayPause = () => {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (activeStep >= 6) {
+      setStep(1);
+    }
+    setIsPlaying(true);
+  };
+
+  const enterFullscreenAndPlay = async () => {
+    if (activeStep >= 6 || activeStep === 1) {
+      setStep(1);
+    }
+    setIsPlaying(true);
+    const el = wrapperRef.current;
+    if (!el) {
+      setIsFallbackFullscreen(true);
+      return;
+    }
+    try {
+      if (el.requestFullscreen) {
+        await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else {
+        setIsFallbackFullscreen(true);
+      }
+    } catch {
+      setIsFallbackFullscreen(true);
+    }
+  };
+
+  const exitFullscreen = async () => {
+    setIsFallbackFullscreen(false);
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch {
+      // ignore
+    }
   };
 
   if (webglFailed) {
@@ -879,21 +1007,44 @@ export default function ThreeGiftBox({
 
   return (
     <div
-      style={{
-        borderRadius: 22,
-        background: "radial-gradient(circle at top, #312e81 0%, #0f172a 78%)",
-        overflow: "hidden",
-        border: "1px solid rgba(255,255,255,0.14)"
-      }}
+      ref={wrapperRef}
+      style={
+        isFullscreen
+          ? {
+              position: "fixed",
+              inset: 0,
+              width: "100vw",
+              height: "100vh",
+              zIndex: 99999,
+              background: "radial-gradient(circle at 50% 42%, #0e4a35 0%, #052118 84%)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden"
+            }
+          : {
+              borderRadius: 20,
+              background: "radial-gradient(circle at 50% 35%, #0d4633 0%, #07261c 80%)",
+              overflow: "hidden",
+              border: "1px solid rgba(201, 154, 69, 0.4)",
+              boxShadow: "0 14px 34px rgba(11, 56, 41, 0.16)"
+            }
+      }
     >
-      <div style={{ position: "relative" }}>
-        <div ref={mountRef} style={{ width: "100%", height, cursor: "grab" }} />
+      <div style={{ position: "relative", flex: isFullscreen ? 1 : undefined, minHeight: isFullscreen ? 0 : undefined }}>
+        <div
+          ref={mountRef}
+          style={{
+            width: "100%",
+            height: isFullscreen ? "100%" : height,
+            cursor: "grab"
+          }}
+        />
         <div
           style={{
             position: "absolute",
-            top: 12,
-            left: 12,
-            right: 12,
+            top: isFullscreen ? 20 : 12,
+            left: isFullscreen ? 24 : 12,
+            right: isFullscreen ? 24 : 12,
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
@@ -905,25 +1056,81 @@ export default function ThreeGiftBox({
           <span
             style={{
               fontSize: 11.5,
-              color: "#e2e8f0",
-              background: "rgba(15,23,42,0.72)",
-              padding: "5px 11px",
+              color: "#FFF8F1",
+              background: "rgba(11, 56, 41, 0.8)",
+              border: "1px solid rgba(201, 154, 69, 0.35)",
+              padding: "6px 12px",
               borderRadius: 999
             }}
           >
-            Drag to rotate · Use +/− to zoom · {wrapStyle} ({boxSize})
+            {isFullscreen ? "GoldenGifts Theatre · Esc to exit · " : ""}Drag to rotate · Use +/− to zoom · {wrapStyle} ({boxSize})
           </span>
-          <div style={{ display: "flex", gap: 6, pointerEvents: "auto" }}>
-            <button type="button" className="btn btn-accent btn-sm" onClick={handleReplay}>
-              {isPlaying ? "Playing..." : "▶ Replay"}
+          <div style={{ display: "flex", gap: 7, pointerEvents: "auto", flexWrap: "wrap" }}>
+            {!isFullscreen ? (
+              <button
+                type="button"
+                className="btn btn-gold btn-sm"
+                onClick={enterFullscreenAndPlay}
+                style={{ fontWeight: 700 }}
+              >
+                ▶ Play Fullscreen
+              </button>
+            ) : (
+              <>
+                <button type="button" className="btn btn-gold btn-sm" onClick={handleTogglePlayPause}>
+                  {isPlaying ? "❚❚ Pause" : "▶ Play"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ background: "rgba(11,56,41,0.8)", color: "#FFF8F1", borderColor: "rgba(201,154,69,0.4)" }}
+                  onClick={() => setSoundOn((s) => !s)}
+                >
+                  {soundOn ? "🔊 Sound On" : "🔇 Sound Off"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  style={{ background: "rgba(159,45,45,0.88)", color: "#FFF8F1", borderColor: "rgba(255,255,255,0.25)" }}
+                  onClick={exitFullscreen}
+                >
+                  ✕ Exit Fullscreen
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ background: "rgba(11,56,41,0.8)", color: "#FFF8F1", borderColor: "rgba(201,154,69,0.35)" }}
+              onClick={handleReplay}
+            >
+              ↺ Replay
             </button>
-            <button type="button" className="btn btn-outline btn-sm" style={{ background: "rgba(15,23,42,0.7)", color: "#fff" }} onClick={() => handleZoom(0.84)} aria-label="Zoom in">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ background: "rgba(11,56,41,0.8)", color: "#FFF8F1", borderColor: "rgba(201,154,69,0.35)" }}
+              onClick={() => handleZoom(0.84)}
+              aria-label="Zoom in"
+            >
               +
             </button>
-            <button type="button" className="btn btn-outline btn-sm" style={{ background: "rgba(15,23,42,0.7)", color: "#fff" }} onClick={() => handleZoom(1.18)} aria-label="Zoom out">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ background: "rgba(11,56,41,0.8)", color: "#FFF8F1", borderColor: "rgba(201,154,69,0.35)" }}
+              onClick={() => handleZoom(1.18)}
+              aria-label="Zoom out"
+            >
               −
             </button>
-            <button type="button" className="btn btn-outline btn-sm" style={{ background: "rgba(15,23,42,0.7)", color: "#fff" }} onClick={handleResetView}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              style={{ background: "rgba(11,56,41,0.8)", color: "#FFF8F1", borderColor: "rgba(201,154,69,0.35)" }}
+              onClick={handleResetView}
+            >
               Reset
             </button>
           </div>
@@ -932,10 +1139,11 @@ export default function ThreeGiftBox({
 
       <div
         style={{
-          padding: "10px 14px 14px",
-          background: "rgba(15, 23, 42, 0.85)",
+          padding: isFullscreen ? "14px 20px 18px" : "10px 14px 14px",
+          background: "rgba(7, 38, 28, 0.92)",
+          borderTop: "1px solid rgba(201, 154, 69, 0.25)",
           display: "flex",
-          gap: 6,
+          gap: 7,
           flexWrap: "wrap",
           justifyContent: "center"
         }}
@@ -949,14 +1157,14 @@ export default function ThreeGiftBox({
               setStep(item.step);
             }}
             style={{
-              padding: "6px 11px",
+              padding: "6px 12px",
               borderRadius: 999,
-              border: "none",
+              border: activeStep === item.step ? "1px solid #C99A45" : "1px solid rgba(255,248,241,0.16)",
               fontSize: 11.5,
               fontWeight: 700,
               cursor: "pointer",
-              background: activeStep === item.step ? "#f97316" : "rgba(255,255,255,0.12)",
-              color: "#ffffff"
+              background: activeStep === item.step ? "#C99A45" : "rgba(255,248,241,0.08)",
+              color: "#FFF8F1"
             }}
           >
             {item.label}

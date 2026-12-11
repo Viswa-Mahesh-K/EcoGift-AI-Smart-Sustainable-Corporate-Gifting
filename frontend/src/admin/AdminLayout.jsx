@@ -30,9 +30,10 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
         }
 
         .admin-sidebar {
-          background: linear-gradient(165deg, #0f172a 0%, #1e1b4b 100%);
-          color: #ffffff;
-          border-radius: 24px;
+          background: linear-gradient(170deg, #0B3829 0%, #064B35 100%);
+          color: #FFF8F1;
+          border: 1px solid rgba(201, 154, 69, 0.35);
+          border-radius: 22px;
           padding: 24px 18px;
           position: sticky;
           top: 94px;
@@ -41,19 +42,21 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
 
         .admin-side-brand {
           padding: 0 10px 18px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+          border-bottom: 1px solid rgba(201, 154, 69, 0.25);
           margin-bottom: 18px;
         }
 
         .admin-side-brand strong {
           display: block;
           font-family: var(--font-display);
-          font-size: 18px;
+          font-size: 19px;
+          color: #FFF8F1;
         }
 
         .admin-side-brand span {
           font-size: 12px;
-          color: #94a3b8;
+          color: #C99A45;
+          font-weight: 600;
         }
 
         .admin-side-nav {
@@ -71,19 +74,19 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
           text-decoration: none;
           font-size: 13.5px;
           font-weight: 600;
-          color: #cbd5e1;
+          color: rgba(247, 239, 229, 0.85);
           transition: background 0.2s ease, color 0.2s ease;
         }
 
         .admin-side-nav a:hover {
-          background: rgba(255, 255, 255, 0.1);
-          color: #ffffff;
+          background: rgba(255, 248, 241, 0.1);
+          color: #FFF8F1;
         }
 
         .admin-side-nav a.active {
-          background: linear-gradient(135deg, #2563eb, #f97316);
-          color: #ffffff;
-          box-shadow: 0 8px 18px rgba(37, 99, 235, 0.32);
+          background: rgba(201, 154, 69, 0.22);
+          border: 1px solid rgba(201, 154, 69, 0.6);
+          color: #FFF8F1;
         }
 
         .admin-main {
@@ -115,8 +118,8 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
 
       <aside className="admin-sidebar">
         <div className="admin-side-brand">
-          <strong>Admin Control</strong>
-          <span>EcoGifts Operations</span>
+          <strong>Admin Atelier</strong>
+          <span>GoldenGifts Operations</span>
         </div>
 
         <nav className="admin-side-nav">

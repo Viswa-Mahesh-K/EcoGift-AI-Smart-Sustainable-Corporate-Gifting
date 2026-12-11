@@ -103,14 +103,13 @@ export default function Recommendations() {
     <main className="page-shell">
       <style>{`
         .ai-hero {
-          background: radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.28), transparent 40%),
-                      radial-gradient(circle at 12% 85%, rgba(249, 115, 22, 0.22), transparent 45%),
-                      linear-gradient(135deg, #0f172a 0%, #1e1b4b 62%, #312e81 100%);
-          color: #ffffff;
-          border-radius: 26px;
+          background: linear-gradient(135deg, #0B3829 0%, #064B35 100%);
+          border: 1px solid rgba(201, 154, 69, 0.4);
+          color: #FFF8F1;
+          border-radius: 24px;
           padding: 38px 36px;
           margin-bottom: 28px;
-          box-shadow: var(--shadow-lg);
+          box-shadow: var(--shadow-md);
         }
 
         .ai-form-grid {
@@ -165,9 +164,10 @@ export default function Recommendations() {
         }
 
         .ai-card {
-          background: #151C2B; color: #F5F3FF;
-          border: 1px solid rgba(79, 70, 229, 0.14);
-          border-radius: 22px;
+          background: #FFFFFF;
+          color: #252525;
+          border: 1px solid #EADBC8;
+          border-radius: 18px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
@@ -315,11 +315,12 @@ export default function Recommendations() {
       {!loading && searched && !error && recommendations.length === 0 && (
         <div
           style={{
-            background: "#151C2B", color: "#F5F3FF",
+            background: "#FFFFFF",
+            color: "#252525",
             borderRadius: 20,
             padding: 48,
             textAlign: "center",
-            border: "1px dashed var(--border)"
+            border: "1px dashed #EADBC8"
           }}
         >
           <h3>No matching inventory found for those constraints</h3>

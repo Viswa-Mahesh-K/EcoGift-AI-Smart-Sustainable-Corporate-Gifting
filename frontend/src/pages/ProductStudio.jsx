@@ -6,7 +6,7 @@ import authService from "../services/authService";
 import customizationService from "../services/customizationService";
 import productService from "../services/productService";
 
-const STUDIO_COLORS = ["#2563eb", "#1e1b4b", "#f97316", "#059669", "#db2777", "#334155"];
+const STUDIO_COLORS = ["#064B35", "#0B3829", "#C99A45", "#8B5A2B", "#9F1239", "#252525"];
 
 export default function ProductStudio() {
   const { productId: paramId } = useParams();
@@ -15,7 +15,7 @@ export default function ProductStudio() {
 
   const [products, setProducts] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState(paramId || "");
-  const [colorHex, setColorHex] = useState("#2563eb");
+  const [colorHex, setColorHex] = useState("#064B35");
   const [customName, setCustomName] = useState("");
   const [customText, setCustomText] = useState("");
   const [artworkFile, setArtworkFile] = useState(null);

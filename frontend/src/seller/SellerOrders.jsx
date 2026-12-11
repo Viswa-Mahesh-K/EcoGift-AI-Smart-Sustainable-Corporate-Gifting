@@ -117,13 +117,13 @@ export default function SellerOrders() {
                   style={{
                     padding: 12,
                     borderRadius: 10,
-                    background: "#f5f3ff",
-                    border: "1px solid #ddd6fe",
+                    background: "#F7EFE5",
+                    border: "1px solid #C99A45",
                     marginBottom: 12,
                     fontSize: 12.5
                   }}
                 >
-                  <strong style={{ color: "#4f46e5", display: "block", marginBottom: 4 }}>
+                  <strong style={{ color: "#064B35", display: "block", marginBottom: 4 }}>
                     🎁 Gift Packing Instructions ({order.giftCustomizationSnapshot.wrapStyle} · {order.giftCustomizationSnapshot.boxSize})
                   </strong>
                   <div>

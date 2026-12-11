@@ -30,7 +30,7 @@ const BOX_SIZES = ["SMALL", "MEDIUM", "LARGE"];
 const DECORATION_OPTIONS = ["Flowers", "Hearts", "Stars", "Confetti", "Leaves", "Occasion"];
 const CARD_STYLES = ["ELEGANT", "BOTANICAL", "MODERN", "FESTIVE", "MINIMAL"];
 const FONT_STYLES = ["SERIF", "SCRIPT", "MODERN"];
-const RIBBON_COLORS = ["#fbbf24", "#e2e8f0", "#dc2626", "#ec4899", "#2563eb", "#7c3aed", "#ffffff", "#0f172a"];
+const RIBBON_COLORS = ["#C99A45", "#EADBC8", "#064B35", "#9f1239", "#ffffff", "#252525", "#b45309", "#1e3a8a"];
 
 export default function VirtualUnboxing() {
   const [searchParams] = useSearchParams();
@@ -40,29 +40,29 @@ export default function VirtualUnboxing() {
   const [selectedHamperId, setSelectedHamperId] = useState("");
   const [animationStep, setAnimationStep] = useState(1);
   const [wrapStyle, setWrapStyle] = useState("Luxury");
-  const [boxColor, setBoxColor] = useState("#1e1b4b");
-  const [ribbonColor, setRibbonColor] = useState("#fbbf24");
+  const [boxColor, setBoxColor] = useState("#064B35");
+  const [ribbonColor, setRibbonColor] = useState("#C99A45");
   const [boxSize, setBoxSize] = useState("MEDIUM");
   const [recipientName, setRecipientName] = useState("Valued Recipient");
-  const [senderName, setSenderName] = useState("EcoGifts Studio");
-  const [greetingTitle, setGreetingTitle] = useState("A Thoughtful Sustainable Gift");
+  const [senderName, setSenderName] = useState("GoldenGifts Atelier");
+  const [greetingTitle, setGreetingTitle] = useState("A Thoughtful Luxury Gift");
   const [occasion, setOccasion] = useState("Celebration");
   const [cardStyle, setCardStyle] = useState("ELEGANT");
   const [fontStyle, setFontStyle] = useState("SERIF");
   const [decorations, setDecorations] = useState(["Stars", "Leaves"]);
-  const [greetingCardMessage, setGreetingCardMessage] = useState("Wishing you joy & sustainable prosperity!");
+  const [greetingCardMessage, setGreetingCardMessage] = useState("Wishing you joy, elegance, and cherished moments!");
   const [saving, setSaving] = useState(false);
 
   const applyHamperDesign = useCallback((h) => {
     if (!h) return;
     setSelectedHamperId(h.id);
     setWrapStyle(normalizeWrap(h.wrapStyle));
-    setBoxColor(h.boxColor || "#1e1b4b");
-    setRibbonColor(h.ribbonColor || "#fbbf24");
+    setBoxColor(h.boxColor || "#064B35");
+    setRibbonColor(h.ribbonColor || "#C99A45");
     setBoxSize(h.boxSize || "MEDIUM");
     setRecipientName(h.recipientName || "Valued Recipient");
-    setSenderName(h.senderName || "EcoGifts Studio");
-    setGreetingTitle(h.greetingTitle || "A Thoughtful Sustainable Gift");
+    setSenderName(h.senderName || "GoldenGifts Atelier");
+    setGreetingTitle(h.greetingTitle || "A Thoughtful Luxury Gift");
     setOccasion(h.occasion || "Celebration");
     setCardStyle(h.cardStyle || "ELEGANT");
     setFontStyle(h.fontStyle || "SERIF");
@@ -183,8 +183,8 @@ export default function VirtualUnboxing() {
         )}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: 24, alignItems: "start" }}>
-        <div className="surface-card" style={{ padding: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.25fr) minmax(0, 1fr)", gap: 24, alignItems: "start" }}>
+        <div className="surface-card" style={{ padding: 20, minWidth: 0 }}>
           <ThreeGiftBox
             isOpen={animationStep >= 3}
             animationStep={animationStep}

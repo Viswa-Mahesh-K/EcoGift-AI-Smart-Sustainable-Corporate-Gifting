@@ -45,33 +45,35 @@ export default function SellerRegister() {
           max-width: 960px;
           display: grid;
           grid-template-columns: 1fr 1.15fr;
-          background: #ffffff;
-          border-radius: 28px;
+          background: #FFFFFF;
+          border-radius: 24px;
           overflow: hidden;
-          border: 1px solid var(--border);
+          border: 1px solid #EADBC8;
           box-shadow: var(--shadow-lg);
         }
 
         .seller-reg-visual {
-          background: linear-gradient(155deg, #0f172a 0%, #1e1b4b 55%, #f97316 140%);
-          color: #ffffff;
+          background: linear-gradient(155deg, #0B3829 0%, #064B35 100%);
+          color: #FFF8F1;
           padding: 40px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
+          border-right: 1px solid rgba(201, 154, 69, 0.35);
         }
 
         .seller-reg-visual img {
           width: 100%;
           aspect-ratio: 16 / 10;
           object-fit: cover;
-          border-radius: 18px;
+          border-radius: 16px;
           margin-top: 20px;
-          border: 1px solid rgba(255, 255, 255, 0.22);
+          border: 1px solid rgba(201, 154, 69, 0.45);
         }
 
         .seller-reg-form {
           padding: 36px 40px;
+          background: #FFF8F1;
         }
 
         .seller-reg-grid {
@@ -84,9 +86,9 @@ export default function SellerRegister() {
           width: 100%;
           padding: 11px 14px;
           margin: 5px 0 12px;
-          border-radius: 12px;
-          border: 1.5px solid var(--border);
-          background: var(--cream);
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFFFFF;
           font-size: 14px;
         }
 
@@ -108,48 +110,47 @@ export default function SellerRegister() {
           <div>
             <span
               className="pill-badge"
-              style={{ background: "rgba(249,115,22,0.28)", color: "#fed7aa", marginBottom: 14 }}
+              style={{ background: "rgba(255,248,241,0.1)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 14 }}
             >
-              Seller Partner Onboarding
+              Partner Atelier Onboarding
             </span>
-            <h2 style={{ fontSize: 30, marginBottom: 12 }}>
-              Sell Sustainable Products to Corporate Buyers
+            <h2 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 12 }}>
+              Showcase Fine Gifts to Discerning Buyers
             </h2>
-            <p style={{ color: "#e0e7ff", lineHeight: 1.65, fontSize: 14.5 }}>
-              List your eco-friendly products, pass quick admin quality approval, track bulk B2B
-              orders, and manage payouts transparently.
+            <p style={{ color: "rgba(247,239,229,0.8)", lineHeight: 1.65, fontSize: 14.5 }}>
+              List handcrafted products, pass curated approval, fulfill bespoke customized orders, and track earnings transparently.
             </p>
           </div>
-          <img src="/images/jute-tote.jpg" alt="Artisan sustainable seller goods" />
+          <img src="/images/packaging-tote.jpg" alt="Artisan luxury seller goods" />
         </div>
 
         <form className="seller-reg-form" onSubmit={handleSubmit}>
-          <h1 style={{ fontSize: 28, marginBottom: 6 }}>Register as Seller</h1>
-          <p style={{ color: "var(--text-subtle)", fontSize: 14, marginBottom: 18 }}>
-            Create your vendor storefront account.
+          <h1 style={{ fontSize: 28, color: "#064B35", marginBottom: 6 }}>Register as Seller</h1>
+          <p style={{ color: "#6e6a63", fontSize: 14, marginBottom: 18 }}>
+            Create your GoldenGifts vendor storefront account.
           </p>
 
           <div className="seller-reg-grid">
             <div>
-              <label style={{ fontSize: 13, fontWeight: 700 }}>Full Name</label>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Full Name</label>
               <input
                 className="seller-reg-field"
                 name="name"
                 value={form.name}
                 onChange={handleChange}
-                placeholder="Priya Sharma"
+                placeholder="Mahesh V"
                 required
               />
             </div>
 
             <div>
-              <label style={{ fontSize: 13, fontWeight: 700 }}>Business / Brand Name</label>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Business / Brand Name</label>
               <input
                 className="seller-reg-field"
                 name="businessName"
                 value={form.businessName}
                 onChange={handleChange}
-                placeholder="GreenCraft Studio"
+                placeholder="Artisan Studio"
                 required
               />
             </div>
@@ -157,7 +158,7 @@ export default function SellerRegister() {
 
           <div className="seller-reg-grid">
             <div>
-              <label style={{ fontSize: 13, fontWeight: 700 }}>Business Email</label>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Business Email</label>
               <input
                 className="seller-reg-field"
                 name="email"
@@ -170,7 +171,7 @@ export default function SellerRegister() {
             </div>
 
             <div>
-              <label style={{ fontSize: 13, fontWeight: 700 }}>Phone</label>
+              <label style={{ fontSize: 13, fontWeight: 600 }}>Phone</label>
               <input
                 className="seller-reg-field"
                 name="phone"
@@ -181,7 +182,7 @@ export default function SellerRegister() {
             </div>
           </div>
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>GSTIN (Optional)</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>GSTIN (Optional)</label>
           <input
             className="seller-reg-field"
             name="gstin"
@@ -190,7 +191,7 @@ export default function SellerRegister() {
             placeholder="29ABCDE1234F1Z5"
           />
 
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Password (min 6 chars)</label>
+          <label style={{ fontSize: 13, fontWeight: 600 }}>Password (min 6 chars)</label>
           <input
             className="seller-reg-field"
             name="password"
@@ -206,20 +207,20 @@ export default function SellerRegister() {
 
           <button
             type="submit"
-            className="btn btn-accent"
+            className="btn btn-primary"
             style={{ width: "100%", marginBottom: 14 }}
             disabled={loading}
           >
             {loading ? "Submitting registration..." : "Create Seller Account →"}
           </button>
 
-          <p style={{ fontSize: 13.5, color: "var(--text-subtle)", textAlign: "center" }}>
-            Looking to buy corporate gifts?{" "}
-            <Link to="/register" style={{ color: "var(--electric-blue)", fontWeight: 700 }}>
+          <p style={{ fontSize: 13.5, color: "#6e6a63", textAlign: "center" }}>
+            Looking to buy luxury gifts?{" "}
+            <Link to="/register" style={{ color: "#064B35", fontWeight: 700 }}>
               Buyer Register
             </Link>{" "}
             ·{" "}
-            <Link to="/login" style={{ color: "var(--orange-deep)", fontWeight: 700 }}>
+            <Link to="/login" style={{ color: "#C99A45", fontWeight: 700 }}>
               Sign In
             </Link>
           </p>

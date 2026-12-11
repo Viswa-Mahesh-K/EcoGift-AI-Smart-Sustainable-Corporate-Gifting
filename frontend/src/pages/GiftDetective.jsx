@@ -63,18 +63,19 @@ export default function GiftDetective() {
     <main className="page-shell">
       <section
         style={{
-          background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #4f46e5 100%)",
-          color: "#ffffff",
-          borderRadius: 26,
+          background: "linear-gradient(135deg, #0B3829 0%, #064B35 100%)",
+          color: "#FFF8F1",
+          border: "1px solid rgba(201,154,69,0.4)",
+          borderRadius: 24,
           padding: "34px 38px",
           marginBottom: 26
         }}
       >
-        <span className="pill-badge" style={{ background: "rgba(249,115,22,0.28)", color: "#fed7aa", marginBottom: 10 }}>
+        <span className="pill-badge" style={{ background: "rgba(255,248,241,0.12)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 10 }}>
           AI Smart Gift Detective
         </span>
-        <h1 style={{ fontSize: 34, marginBottom: 8 }}>Solve the Perfect Gift Mystery</h1>
-        <p style={{ color: "#cbd5e1", maxWidth: 680 }}>
+        <h1 style={{ fontSize: 34, color: "#FFF8F1", marginBottom: 8 }}>Solve the Perfect Gift Mystery</h1>
+        <p style={{ color: "rgba(247,239,229,0.82)", maxWidth: 680 }}>
           Answer 7 quick clues about your recipient and budget—our AI matches real, in-stock
           sustainable gifts with transparent explanations and instant hamper creation.
         </p>

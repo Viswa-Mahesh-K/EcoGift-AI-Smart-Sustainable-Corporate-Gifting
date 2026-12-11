@@ -5,6 +5,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 
+import { isOriginAllowed } from "./config/cors.js";
 import { formatDbError, testConnection } from "./config/db.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import { buildOpenApiSpec, renderSwaggerHtml } from "./utils/openApiSpec.js";
@@ -32,33 +33,15 @@ import sellerRoutes from "./routes/sellerRoutes.js";
 
 const app = express();
 
-// Configure allowed frontend origins
-const allowedOrigins = (
-  process.env.FRONTEND_URL ||
-  "http://localhost:5173,http://localhost:5174"
-)
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-const isLocalDevOrigin = (origin) => {
-  if (process.env.NODE_ENV === "production") {
-    return false;
-  }
-
-  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-};
+// Trust reverse proxy headers (Render / HTTPS / express-rate-limit)
+app.set("trust proxy", 1);
 
 // CORS configuration - must be before API routes
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow Postman, curl and server-to-server requests
-      if (
-        !origin ||
-        allowedOrigins.includes(origin) ||
-        isLocalDevOrigin(origin)
-      ) {
+      // Allow Postman, curl, Render health checks and server-to-server requests
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
 

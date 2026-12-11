@@ -48,7 +48,7 @@ export default function GiftPreview() {
         <div className="surface-card" style={{ padding: 48, textAlign: "center", maxWidth: 560, margin: "40px auto" }}>
           <h1 style={{ fontSize: 26, marginBottom: 10 }}>Gift Preview Unavailable</h1>
           <p style={{ color: "var(--text-subtle)", marginBottom: 20 }}>{error || "Could not locate this gift presentation."}</p>
-          <Link to="/" className="btn btn-primary">Explore EcoGifts</Link>
+          <Link to="/" className="btn btn-primary">Explore GoldenGifts</Link>
         </div>
       </main>
     );
@@ -59,23 +59,23 @@ export default function GiftPreview() {
 
   return (
     <main className="page-shell">
-      <div className="surface-card" style={{ padding: 28, marginBottom: 20, background: "linear-gradient(135deg, #1e1b4b, #312e81)", color: "#fff" }}>
+      <div className="surface-card" style={{ padding: 28, marginBottom: 20, background: "linear-gradient(135deg, #0B3829, #064B35)", border: "1px solid rgba(201,154,69,0.45)", color: "#FFF8F1" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
           <div>
-            <span className="pill-badge" style={{ background: "rgba(255,255,255,0.16)", color: "#fde68a", marginBottom: 8 }}>
+            <span className="pill-badge" style={{ background: "rgba(255,248,241,0.12)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 8 }}>
               Digital 3D Gift Presentation · {preview.occasion || "Special Occasion"}
             </span>
-            <h1 style={{ fontSize: 30, marginBottom: 6 }}>
+            <h1 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 6 }}>
               {preview.recipientName ? `A Gift For ${preview.recipientName}` : "A Personalized Gift For You"}
             </h1>
-            <p style={{ color: "#e0e7ff", margin: 0 }}>
-              {preview.senderName ? `Sent with care by ${preview.senderName}` : "Crafted on EcoGifts"} · Box Style: {preview.wrapStyle} ({preview.boxSize})
+            <p style={{ color: "#EADBC8", margin: 0 }}>
+              {preview.senderName ? `Sent with care by ${preview.senderName}` : "Crafted on GoldenGifts"} · Box Style: {preview.wrapStyle} ({preview.boxSize})
             </p>
           </div>
           {surpriseOn && preview.surpriseReveal?.revealDate && (
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontSize: 12, color: "#c7d2fe" }}>Scheduled Surprise Reveal</div>
-              <strong style={{ fontSize: 15, color: "#fde68a" }}>
+              <div style={{ fontSize: 12, color: "#EADBC8" }}>Scheduled Surprise Reveal</div>
+              <strong style={{ fontSize: 15, color: "#C99A45" }}>
                 {new Date(preview.surpriseReveal.revealDate).toLocaleDateString()}
               </strong>
             </div>
@@ -97,8 +97,8 @@ export default function GiftPreview() {
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: 22, alignItems: "start" }}>
-        <div className="surface-card" style={{ padding: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.25fr) minmax(0, 1fr)", gap: 22, alignItems: "start" }}>
+        <div className="surface-card" style={{ padding: 20, minWidth: 0 }}>
           <ThreeGiftBox
             isOpen={animationStep >= 3}
             animationStep={animationStep}

@@ -76,25 +76,25 @@ export default function AdminDashboard() {
       label: "Total Users",
       value: dashboard.totalUsers || dashboard.totalCustomers,
       sub: `${dashboard.totalBuyers || dashboard.totalCustomers} buyers · ${dashboard.totalSellers || 0} sellers`,
-      accent: "linear-gradient(135deg, #2563eb, #4f46e5)"
+      accent: "#064B35"
     },
     {
       label: "Catalog Products",
       value: dashboard.totalProducts,
       sub: `${dashboard.approvedProducts || 0} live · ${dashboard.pendingProducts || 0} pending · ${dashboard.rejectedProducts || 0} rejected`,
-      accent: "linear-gradient(135deg, #059669, #10b981)"
+      accent: "#0B3829"
     },
     {
       label: "Total Orders",
       value: dashboard.totalOrders,
       sub: `${dashboard.pendingOrders || 0} pending · ${dashboard.totalQuotations || 0} quotes`,
-      accent: "linear-gradient(135deg, #7c3aed, #a855f7)"
+      accent: "#C99A45"
     },
     {
       label: "Platform Commission",
       value: `₹${Number(dashboard.platformCommission || 0).toLocaleString("en-IN")}`,
       sub: `Rate: ${Math.round((dashboard.commissionRate ?? 0.1) * 100)}% · Pending payout ₹${Number(dashboard.pendingPayouts || 0).toLocaleString("en-IN")}`,
-      accent: "linear-gradient(135deg, #f97316, #fb923c)"
+      accent: "linear-gradient(90deg, #064B35, #C99A45)"
     }
   ];
 
@@ -140,8 +140,9 @@ export default function AdminDashboard() {
         }
 
         .revenue-hero {
-          background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #2563eb 100%);
-          color: #ffffff;
+          background: linear-gradient(135deg, #0B3829 0%, #064B35 100%);
+          border: 1px solid rgba(201, 154, 69, 0.4);
+          color: #FFF8F1;
           border-radius: 22px;
           padding: 26px 30px;
           display: flex;
@@ -183,7 +184,7 @@ export default function AdminDashboard() {
         .bar-fill {
           height: 100%;
           border-radius: 999px;
-          background: linear-gradient(90deg, #2563eb, #f97316);
+          background: linear-gradient(90deg, #064B35, #C99A45);
           transition: width 0.6s ease;
         }
 
@@ -332,7 +333,7 @@ export default function AdminDashboard() {
                     className="bar-fill"
                     style={{
                       width: `${Math.round((item.unitsSold / maxUnits) * 100)}%`,
-                      background: "linear-gradient(90deg, #4f46e5, #059669)"
+                      background: "linear-gradient(90deg, #0B3829, #C99A45)"
                     }}
                   />
                 </div>

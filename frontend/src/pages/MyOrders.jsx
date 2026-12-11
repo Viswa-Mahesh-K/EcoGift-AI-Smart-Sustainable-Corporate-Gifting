@@ -181,8 +181,9 @@ export default function MyOrders() {
         }
 
         .timeline-step.done {
-          background: linear-gradient(135deg, #2563eb, #4f46e5);
-          color: #ffffff;
+          background: #064B35;
+          color: #FFF8F1;
+          border: 1px solid rgba(201, 154, 69, 0.4);
         }
 
         .order-modal-overlay {
@@ -388,14 +389,14 @@ export default function MyOrders() {
                 style={{
                   padding: 14,
                   borderRadius: 12,
-                  background: "#f5f3ff",
-                  border: "1px solid #ddd6fe",
+                  background: "#F7EFE5",
+                  border: "1px solid #C99A45",
                   marginBottom: 16,
                   fontSize: 13
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <strong style={{ color: "#4f46e5" }}>🎁 Personalized 3D Gift Packaging</strong>
+                  <strong style={{ color: "#064B35" }}>🎁 Personalized 3D Gift Packaging</strong>
                   {selectedOrder.giftCustomizationSnapshot.shareToken && (
                     <Link
                       to={`/gift-preview/${selectedOrder.giftCustomizationSnapshot.shareToken}`}

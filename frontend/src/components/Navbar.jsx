@@ -1,14 +1,39 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
+import buyerService from "../services/buyerService";
+
+function GiftRibbonMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="9" width="18" height="12" rx="2.5" stroke="#C99A45" strokeWidth="1.8" />
+      <path d="M12 9V21" stroke="#C99A45" strokeWidth="1.8" />
+      <path d="M3 14H21" stroke="#C99A45" strokeWidth="1.6" />
+      <path
+        d="M12 9C12 6.5 9.8 4 7.8 4C6.3 4 5.5 5.2 5.5 6.4C5.5 7.9 7.2 9 12 9ZM12 9C12 6.5 14.2 4 16.2 4C17.7 4 18.5 5.2 18.5 6.4C18.5 7.9 16.8 9 12 9Z"
+        stroke="#C99A45"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [ideasOpen, setIdeasOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
   const [, setAuthTick] = useState(0);
+
   const { cartSummary, showToast } = useStore();
   useLocation();
   const navigate = useNavigate();
+  const notifRef = useRef(null);
+  const ideasRef = useRef(null);
 
   useEffect(() => {
     const syncAuth = () => setAuthTick((t) => t + 1);
@@ -18,26 +43,74 @@ export default function Navbar() {
 
   const loggedIn = authService.isLoggedIn();
   const currentUser = authService.getCurrentUser();
+  const role = currentUser?.role;
 
-  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    if (!loggedIn) return;
+    let active = true;
+    buyerService
+      .getNotifications()
+      .then((res) => {
+        if (!active) return;
+        const list = res.notifications || res.data || [];
+        setNotifications(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [loggedIn]);
+
+  useEffect(() => {
+    const closeOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
+      if (ideasRef.current && !ideasRef.current.contains(e.target)) setIdeasOpen(false);
+    };
+    document.addEventListener("mousedown", closeOutside);
+    return () => document.removeEventListener("mousedown", closeOutside);
+  }, []);
+
+  const closeAllMenus = () => {
+    setMenuOpen(false);
+    setIdeasOpen(false);
+    setNotifOpen(false);
+  };
 
   const handleLogout = () => {
     authService.logout();
+    setNotifications([]);
     setAuthTick((t) => t + 1);
-    closeMenu();
-    showToast("Signed out successfully", "info");
+    closeAllMenus();
+    showToast("Signed out of GoldenGifts", "info");
     navigate("/login");
   };
 
-  const role = currentUser?.role;
-  const links =
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    setSearchOpen(false);
+    closeAllMenus();
+    navigate(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await buyerService.markAllNotificationsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch {
+      // silent
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const primaryLinks =
     role === "SELLER"
       ? [
           { name: "Seller Hub", path: "/seller/dashboard" },
           { name: "Growth Advisor", path: "/seller/growth" },
           { name: "My Products", path: "/seller/products" },
-          { name: "Negotiations", path: "/seller/negotiations" },
-          { name: "Seller Orders", path: "/seller/orders" },
+          { name: "Orders", path: "/seller/orders" },
           { name: "Earnings", path: "/seller/earnings" }
         ]
       : role === "ADMIN"
@@ -47,65 +120,72 @@ export default function Navbar() {
             { name: "Approvals", path: "/admin/approvals" },
             { name: "Categories", path: "/admin/categories" },
             { name: "Orders", path: "/admin/orders" },
-            { name: "Returns", path: "/admin/returns" },
+            { name: "Payments", path: "/admin/payments" },
             { name: "Payouts", path: "/admin/payouts" }
           ]
         : [
             { name: "Home", path: "/" },
-            { name: "Products", path: "/products" },
-            { name: "Gift Detective", path: "/gift-detective" },
-            { name: "Moods", path: "/shop-by-mood" },
+            { name: "Collections", path: "/products" },
             { name: "3D Unbox", path: "/3d-unboxing" },
             { name: "Hamper Studio", path: "/hamper-builder" },
-            { name: "Rooms", path: "/rooms" },
-            ...(loggedIn
-              ? [
-                  { name: "Schedule", path: "/scheduled-gifts" },
-                  { name: "Memories", path: "/memories" },
-                  { name: "My Orders", path: "/orders" }
-                ]
-              : [{ name: "AI Advisor", path: "/recommendations" }])
+            ...(loggedIn ? [{ name: "My Orders", path: "/orders" }] : [])
           ];
+
+  const giftingIdeasLinks = [
+    { name: "Gift Detective", path: "/gift-detective", desc: "AI occasion curator" },
+    { name: "Shop by Mood", path: "/shop-by-mood", desc: "Curated emotion collections" },
+    { name: "AI Gift Advisor", path: "/recommendations", desc: "Bespoke budget bundles" },
+    { name: "Compatibility Check", path: "/compatibility", desc: "Pair items gracefully" },
+    { name: "Gift Studio", path: "/customize", desc: "Engrave & monogram gifts" },
+    { name: "Collaborative Rooms", path: "/rooms", desc: "Group gifting together" },
+    ...(loggedIn
+      ? [
+          { name: "Scheduled Surprises", path: "/scheduled-gifts", desc: "Plan future occasions" },
+          { name: "Gift Memory Vault", path: "/memories", desc: "Keepsake albums" }
+        ]
+      : [])
+  ];
+
+  const profileTarget =
+    role === "ADMIN" ? "/admin/dashboard" : role === "SELLER" ? "/seller/profile" : "/profile";
 
   return (
     <>
       <style>{`
-        .promo-strip {
-          background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 50%, #2563eb 100%);
-          color: #f8fafc;
+        .gg-promo {
+          background: #0B3829;
+          color: #FFF8F1;
           font-size: 12px;
-          font-weight: 600;
+          font-weight: 500;
+          letter-spacing: 0.03em;
           padding: 8px 5%;
           text-align: center;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 10px;
-          flex-wrap: wrap;
+          border-bottom: 1px solid rgba(201, 154, 69, 0.3);
         }
 
-        .promo-strip-pill {
-          background: linear-gradient(135deg, #f97316, #fb923c);
-          color: #ffffff;
-          padding: 3px 10px;
-          border-radius: 999px;
-          font-size: 10px;
-          font-weight: 800;
-          letter-spacing: 0.05em;
+        .gg-promo-tag {
+          color: #C99A45;
+          font-weight: 700;
+          letter-spacing: 0.08em;
           text-transform: uppercase;
+          font-size: 10.5px;
         }
 
-        .lux-navbar {
+        .gg-header {
           position: sticky;
           top: 0;
           z-index: 1000;
           width: 100%;
-          background: rgba(253, 251, 247, 0.88);
-          backdrop-filter: blur(18px);
-          border-bottom: 1px solid rgba(79, 70, 229, 0.12);
+          background: rgba(255, 248, 241, 0.95);
+          backdrop-filter: blur(16px);
+          border-bottom: 1px solid #EADBC8;
         }
 
-        .lux-nav-container {
+        .gg-nav-wrap {
           max-width: 1320px;
           min-height: 76px;
           margin: 0 auto;
@@ -113,10 +193,10 @@ export default function Navbar() {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 18px;
+          gap: 16px;
         }
 
-        .lux-logo {
+        .gg-logo {
           display: flex;
           align-items: center;
           gap: 11px;
@@ -124,315 +204,468 @@ export default function Navbar() {
           flex-shrink: 0;
         }
 
-        .lux-logo-badge {
-          width: 42px;
-          height: 42px;
-          border-radius: 13px;
-          background: linear-gradient(135deg, #1e1b4b, #4f46e5);
-          color: #ffffff;
+        .gg-logo-mark {
+          width: 40px;
+          height: 40px;
+          border-radius: 12px;
+          background: #064B35;
+          border: 1px solid rgba(201, 154, 69, 0.45);
           display: grid;
           place-items: center;
-          font-size: 20px;
-          box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28);
         }
 
-        .lux-logo-text {
+        .gg-logo-name {
           font-family: var(--font-display);
           font-size: 22px;
-          font-weight: 800;
-          color: var(--navy);
-          letter-spacing: -0.03em;
+          font-weight: 700;
+          color: #064B35;
+          letter-spacing: -0.02em;
         }
 
-        .lux-logo-text span {
-          background: linear-gradient(135deg, #2563eb, #f97316);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+        .gg-logo-name span {
+          color: #C99A45;
         }
 
-        .lux-nav-links {
+        .gg-links {
           display: flex;
           align-items: center;
-          gap: 20px;
+          gap: 22px;
         }
 
-        .lux-nav-links a {
+        .gg-links a,
+        .gg-ideas-trigger {
           text-decoration: none;
-          color: var(--text-muted);
-          font-size: 13px;
-          font-weight: 700;
-          white-space: nowrap;
+          background: none;
+          border: none;
           padding: 6px 2px;
+          font-size: 13.5px;
+          font-weight: 600;
+          color: #252525;
+          white-space: nowrap;
           position: relative;
+          cursor: pointer;
           transition: color 0.2s ease;
         }
 
-        .lux-nav-links a::after {
+        .gg-links a::after {
           content: "";
           position: absolute;
           left: 0;
           bottom: 0;
           width: 0;
-          height: 2.5px;
-          border-radius: 99px;
-          background: linear-gradient(90deg, #2563eb, #f97316);
+          height: 2px;
+          background: #C99A45;
           transition: width 0.25s ease;
         }
 
-        .lux-nav-links a:hover,
-        .lux-nav-links a.active {
-          color: var(--navy);
+        .gg-links a:hover,
+        .gg-links a.active,
+        .gg-ideas-trigger:hover {
+          color: #064B35;
         }
 
-        .lux-nav-links a:hover::after,
-        .lux-nav-links a.active::after {
+        .gg-links a:hover::after,
+        .gg-links a.active::after {
           width: 100%;
         }
 
-        .lux-nav-actions {
+        .gg-dropdown-wrap {
+          position: relative;
+        }
+
+        .gg-dropdown-menu {
+          position: absolute;
+          top: calc(100% + 12px);
+          left: 0;
+          min-width: 260px;
+          background: #FFF8F1;
+          border: 1px solid #EADBC8;
+          border-radius: 16px;
+          padding: 10px;
+          box-shadow: 0 18px 40px rgba(11, 56, 41, 0.14);
+          z-index: 1200;
+          display: grid;
+          gap: 4px;
+        }
+
+        .gg-dropdown-item {
+          display: block;
+          padding: 9px 12px;
+          border-radius: 10px;
+          text-decoration: none;
+          transition: background 0.18s ease;
+        }
+
+        .gg-dropdown-item:hover {
+          background: #F7EFE5;
+        }
+
+        .gg-dropdown-item strong {
+          display: block;
+          font-size: 13px;
+          color: #064B35;
+        }
+
+        .gg-dropdown-item span {
+          font-size: 11.5px;
+          color: #6e6a63;
+        }
+
+        .gg-actions {
           display: flex;
           align-items: center;
           gap: 10px;
           flex-shrink: 0;
         }
 
-        .lux-cart-btn {
+        .gg-icon-btn {
           position: relative;
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
-          background: var(--lavender-bg);
-          border: 1px solid var(--border-soft);
-          color: var(--deep-purple);
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
+          color: #064B35;
           display: grid;
           place-items: center;
           text-decoration: none;
-          font-size: 19px;
-          transition: transform 0.2s ease, background 0.2s ease;
-        }
-
-        .lux-cart-btn:hover {
-          transform: translateY(-2px);
-          background: var(--lavender);
-        }
-
-        .lux-cart-badge {
-          position: absolute;
-          top: -5px;
-          right: -5px;
-          min-width: 20px;
-          height: 20px;
-          padding: 0 5px;
-          border-radius: 999px;
-          background: linear-gradient(135deg, #f97316, #ea580c);
-          color: #ffffff;
-          font-size: 11px;
-          font-weight: 800;
-          display: grid;
-          place-items: center;
-          box-shadow: 0 4px 10px rgba(249, 115, 22, 0.35);
-        }
-
-        .lux-user-pill {
-          text-decoration: none;
-          padding: 9px 14px;
-          border-radius: 11px;
-          background: #ffffff;
-          border: 1px solid var(--border);
-          color: var(--navy);
-          font-size: 13px;
-          font-weight: 700;
+          cursor: pointer;
+          font-size: 16px;
           transition: border-color 0.2s ease, background 0.2s ease;
         }
 
-        .lux-user-pill:hover {
-          border-color: var(--indigo);
-          background: var(--lavender-bg);
+        .gg-icon-btn:hover {
+          border-color: #C99A45;
+          background: #FFF8F1;
         }
 
-        .lux-cta-btn {
-          padding: 10px 16px;
-          border-radius: 11px;
-          border: none;
-          background: linear-gradient(135deg, #f97316, #ea580c);
-          color: #ffffff;
-          font-size: 13px;
+        .gg-badge {
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          min-width: 19px;
+          height: 19px;
+          padding: 0 5px;
+          border-radius: 999px;
+          background: #C99A45;
+          color: #FFFFFF;
+          font-size: 10.5px;
           font-weight: 700;
+          display: grid;
+          place-items: center;
+        }
+
+        .gg-search-bar {
+          background: #F7EFE5;
+          border-bottom: 1px solid #EADBC8;
+          padding: 10px 5%;
+        }
+
+        .gg-search-inner {
+          max-width: 1320px;
+          margin: 0 auto;
+          display: flex;
+          gap: 10px;
+        }
+
+        .gg-search-inner input {
+          flex: 1;
+          padding: 10px 14px;
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFFFFF;
+          font-size: 13.5px;
+        }
+
+        .gg-user-link {
+          text-decoration: none;
+          padding: 8px 13px;
+          border-radius: 10px;
+          background: #FFFFFF;
+          border: 1px solid #EADBC8;
+          color: #064B35;
+          font-size: 13px;
+          font-weight: 600;
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .gg-user-link:hover {
+          border-color: #C99A45;
+          background: #F7EFE5;
+        }
+
+        .gg-role-chip {
+          padding: 2px 7px;
+          border-radius: 999px;
+          font-size: 10px;
+          font-weight: 700;
+          background: #F7EFE5;
+          color: #064B35;
+          border: 1px solid rgba(201, 154, 69, 0.4);
+        }
+
+        .gg-primary-cta {
+          padding: 9px 16px;
+          border-radius: 10px;
+          border: 1px solid #064B35;
+          background: #064B35;
+          color: #FFF8F1;
+          font-size: 13px;
+          font-weight: 600;
           text-decoration: none;
           cursor: pointer;
-          box-shadow: 0 6px 16px rgba(249, 115, 22, 0.28);
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
+          transition: background 0.2s ease;
         }
 
-        .lux-cta-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 10px 22px rgba(249, 115, 22, 0.38);
+        .gg-primary-cta:hover {
+          background: #0B3829;
         }
 
-        .lux-menu-btn {
+        .gg-menu-toggle {
           display: none;
-          width: 42px;
-          height: 42px;
-          border-radius: 11px;
-          border: 1px solid var(--border);
-          background: #ffffff;
-          color: var(--navy);
-          font-size: 20px;
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFFFFF;
+          color: #064B35;
+          font-size: 18px;
           cursor: pointer;
         }
 
-        .lux-mobile-auth {
+        .gg-mobile-extra {
           display: none;
         }
 
-        @media (max-width: 1120px) {
-          .lux-nav-links {
-            gap: 13px;
-          }
-          .lux-nav-links a {
-            font-size: 12.5px;
+        @media (max-width: 1060px) {
+          .gg-links {
+            gap: 14px;
           }
         }
 
         @media (max-width: 920px) {
-          .lux-menu-btn {
+          .gg-menu-toggle {
             display: grid;
             place-items: center;
           }
 
-          .lux-nav-links {
+          .gg-links {
             display: none;
             position: absolute;
             top: 76px;
             left: 0;
             width: 100%;
-            padding: 20px 6% 24px;
-            background: rgba(253, 251, 247, 0.98);
-            backdrop-filter: blur(18px);
-            border-bottom: 1px solid var(--border);
+            padding: 18px 6% 24px;
+            background: #FFF8F1;
+            border-bottom: 1px solid #EADBC8;
             flex-direction: column;
             align-items: flex-start;
-            gap: 14px;
-            box-shadow: var(--shadow-md);
+            gap: 12px;
+            box-shadow: 0 18px 34px rgba(11, 56, 41, 0.12);
           }
 
-          .lux-nav-links.open {
+          .gg-links.open {
             display: flex;
           }
 
-          .lux-user-pill {
+          .gg-user-link {
             display: none;
           }
 
-          .lux-mobile-auth {
+          .gg-mobile-extra {
             display: flex;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
             padding-top: 8px;
+            border-top: 1px solid #EADBC8;
+            width: 100%;
           }
         }
       `}</style>
 
-      <div className="promo-strip">
-        <span className="promo-strip-pill">New Season</span>
+      <div className="gg-promo">
+        <span className="gg-promo-tag">GoldenGifts Atelier</span>
         <span>
-          Save up to 12% on Bulk Corporate Hampers + Instant Gemini AI Product Curation
+          Complimentary Silk Ribbon &amp; Luxury Packaging on Curated Collections • Instant AI Curation
         </span>
       </div>
 
-      <header className="lux-navbar">
-        <div className="lux-nav-container">
+      <header className="gg-header">
+        <div className="gg-nav-wrap">
           <Link
             to={role === "ADMIN" ? "/admin/dashboard" : role === "SELLER" ? "/seller/dashboard" : "/"}
-            className="lux-logo"
-            onClick={closeMenu}
+            className="gg-logo"
+            onClick={closeAllMenus}
           >
-            <div className="lux-logo-badge">✦</div>
-            <div className="lux-logo-text">
-              Eco<span>Gifts</span>
+            <div className="gg-logo-mark">
+              <GiftRibbonMark />
+            </div>
+            <div className="gg-logo-name">
+              Golden<span>Gifts</span>
             </div>
           </Link>
 
-          <nav className={`lux-nav-links ${menuOpen ? "open" : ""}`}>
-            {links.map((link) => (
+          <nav className={`gg-links ${menuOpen ? "open" : ""}`}>
+            {primaryLinks.map((link) => (
               <NavLink
                 key={link.path}
                 to={link.path}
                 end={link.path === "/"}
-                onClick={closeMenu}
+                onClick={closeAllMenus}
               >
                 {link.name}
               </NavLink>
             ))}
 
-            <div className="lux-mobile-auth">
+            {role !== "ADMIN" && role !== "SELLER" && (
+              <>
+                <NavLink to="/products#categories" onClick={closeAllMenus}>
+                  Categories
+                </NavLink>
+
+                <div className="gg-dropdown-wrap" ref={ideasRef}>
+                  <button
+                    type="button"
+                    className="gg-ideas-trigger"
+                    onClick={() => setIdeasOpen((v) => !v)}
+                  >
+                    Gifting Ideas ▾
+                  </button>
+
+                  {ideasOpen && (
+                    <div className="gg-dropdown-menu">
+                      {giftingIdeasLinks.map((item) => (
+                        <Link
+                          key={item.path}
+                          to={item.path}
+                          className="gg-dropdown-item"
+                          onClick={closeAllMenus}
+                        >
+                          <strong>{item.name}</strong>
+                          <span>{item.desc}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            <div className="gg-mobile-extra">
               {loggedIn ? (
-                <Link to="/profile" className="btn btn-outline" onClick={closeMenu}>
-                  {currentUser?.name || "My Profile"}
+                <Link to={profileTarget} className="btn btn-outline btn-sm" onClick={closeAllMenus}>
+                  {currentUser?.name || "Profile"}
                 </Link>
               ) : (
-                <Link to="/login" className="btn btn-outline" onClick={closeMenu}>
-                  Login
+                <Link to="/login" className="btn btn-outline btn-sm" onClick={closeAllMenus}>
+                  Sign In
                 </Link>
               )}
             </div>
           </nav>
 
-          <div className="lux-nav-actions">
+          <div className="gg-actions">
             {role !== "ADMIN" && role !== "SELLER" && (
-              <Link to="/cart" className="lux-cart-btn" aria-label="Gift Cart">
-                🛒
+              <button
+                type="button"
+                className="gg-icon-btn"
+                aria-label="Search gifts"
+                onClick={() => setSearchOpen((s) => !s)}
+                title="Search collections"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21L16.65 16.65" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+
+            {loggedIn && (
+              <div className="gg-dropdown-wrap" ref={notifRef}>
+                <button
+                  type="button"
+                  className="gg-icon-btn"
+                  aria-label="Notifications"
+                  onClick={() => setNotifOpen((v) => !v)}
+                  title="Notifications"
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  {unreadCount > 0 && <span className="gg-badge">{unreadCount}</span>}
+                </button>
+
+                {notifOpen && (
+                  <div className="gg-dropdown-menu" style={{ left: "auto", right: 0, width: 300 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "4px 8px 8px", borderBottom: "1px solid #EADBC8" }}>
+                      <strong style={{ fontSize: 13, color: "#064B35" }}>Notifications</strong>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleMarkAllRead}
+                          style={{ background: "none", border: "none", color: "#C99A45", fontSize: 11.5, fontWeight: 700, cursor: "pointer" }}
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    {notifications.length === 0 ? (
+                      <div style={{ padding: 14, fontSize: 12.5, color: "#6e6a63", textAlign: "center" }}>
+                        No notifications yet.
+                      </div>
+                    ) : (
+                      notifications.slice(0, 5).map((n) => (
+                        <div key={n.id} style={{ padding: "8px 10px", borderRadius: 10, background: n.isRead ? "transparent" : "#F7EFE5", fontSize: 12 }}>
+                          <strong style={{ display: "block", color: "#064B35" }}>{n.title}</strong>
+                          <span style={{ color: "#525252" }}>{n.message}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {role !== "ADMIN" && role !== "SELLER" && (
+              <Link to="/cart" className="gg-icon-btn" aria-label="Shopping Cart" title="Shopping Cart">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
                 {cartSummary.itemCount > 0 && (
-                  <span className="lux-cart-badge">{cartSummary.itemCount}</span>
+                  <span className="gg-badge">{cartSummary.itemCount}</span>
                 )}
               </Link>
             )}
 
             {loggedIn ? (
               <>
-                <Link
-                  to={role === "ADMIN" ? "/admin/dashboard" : role === "SELLER" ? "/seller/profile" : "/profile"}
-                  className="lux-user-pill"
-                  onClick={closeMenu}
-                >
-                  {currentUser?.name || "Profile"}
-                  {role && (
-                    <span
-                      style={{
-                        marginLeft: 6,
-                        padding: "2px 7px",
-                        borderRadius: 999,
-                        fontSize: 10,
-                        fontWeight: 800,
-                        background: "var(--lavender)",
-                        color: "var(--purple)"
-                      }}
-                    >
-                      {role}
-                    </span>
-                  )}
+                <Link to={profileTarget} className="gg-user-link" onClick={closeAllMenus}>
+                  <span>{currentUser?.name || "Profile"}</span>
+                  {role && <span className="gg-role-chip">{role}</span>}
                 </Link>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="lux-cta-btn"
-                >
+                <button type="button" onClick={handleLogout} className="gg-primary-cta">
                   Logout
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="lux-user-pill" onClick={closeMenu}>
-                  Login
+                <Link to="/login" className="gg-user-link" onClick={closeAllMenus}>
+                  Sign In
                 </Link>
-                <Link to="/register" className="lux-cta-btn" onClick={closeMenu}>
-                  Get Started
+                <Link to="/register" className="gg-primary-cta" onClick={closeAllMenus}>
+                  Join Atelier
                 </Link>
               </>
             )}
 
             <button
               type="button"
-              className="lux-menu-btn"
+              className="gg-menu-toggle"
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation"
               aria-expanded={menuOpen}
@@ -441,6 +674,26 @@ export default function Navbar() {
             </button>
           </div>
         </div>
+
+        {searchOpen && role !== "ADMIN" && role !== "SELLER" && (
+          <div className="gg-search-bar">
+            <form onSubmit={handleSearchSubmit} className="gg-search-inner">
+              <input
+                type="search"
+                autoFocus
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search watches, hampers, floral boxes, teen gifts..."
+              />
+              <button type="submit" className="btn btn-primary btn-sm">
+                Search
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSearchOpen(false)}>
+                Close
+              </button>
+            </form>
+          </div>
+        )}
       </header>
     </>
   );

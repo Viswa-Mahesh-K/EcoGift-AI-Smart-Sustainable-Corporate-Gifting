@@ -70,18 +70,19 @@ export default function MoodShopping() {
     <main className="page-shell">
       <section
         style={{
-          background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #f97316 140%)",
-          color: "#ffffff",
-          borderRadius: 26,
+          background: "linear-gradient(135deg, #0B3829 0%, #064B35 100%)",
+          color: "#FFF8F1",
+          border: "1px solid rgba(201,154,69,0.4)",
+          borderRadius: 24,
           padding: "34px 38px",
           marginBottom: 24
         }}
       >
-        <span className="pill-badge" style={{ background: "rgba(255,255,255,0.2)", color: "#fff", marginBottom: 10 }}>
+        <span className="pill-badge" style={{ background: "rgba(255,248,241,0.12)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 10 }}>
           AI Mood-Based Shopping
         </span>
-        <h1 style={{ fontSize: 34, marginBottom: 8 }}>Shop by Mood & Emotion</h1>
-        <p style={{ color: "#e0e7ff", maxWidth: 660 }}>
+        <h1 style={{ fontSize: 34, color: "#FFF8F1", marginBottom: 8 }}>Shop by Mood &amp; Emotion</h1>
+        <p style={{ color: "rgba(247,239,229,0.82)", maxWidth: 660 }}>
           Select one or more moods to curate personalized eco-friendly collections matched from real
           catalog products.
         </p>

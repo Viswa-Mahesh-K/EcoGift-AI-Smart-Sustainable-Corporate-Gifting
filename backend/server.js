@@ -8,10 +8,14 @@ const PORT = Number(process.env.PORT) || 8080;
 
 const server = app.listen(PORT, async () => {
   attachRoomWebSocketServer(server);
-  console.log(`Server running on http://localhost:${PORT}`);
-  console.log(`WebSocket rooms enabled at ws://localhost:${PORT}/ws/rooms`);
-  console.log(`API Docs (Swagger/OpenAPI) available at http://localhost:${PORT}/api/docs`);
-  console.log(`Health check: http://localhost:${PORT}/api/health`);
+  const publicBase =
+    (process.env.RENDER_EXTERNAL_URL || "").trim().replace(/\/+$/, "") ||
+    `http://localhost:${PORT}`;
+  const wsBase = publicBase.replace(/^http/i, "ws");
+  console.log(`Server running on ${publicBase}`);
+  console.log(`WebSocket rooms enabled at ${wsBase}/ws/rooms`);
+  console.log(`API Docs (Swagger/OpenAPI) available at ${publicBase}/api/docs`);
+  console.log(`Health check: ${publicBase}/api/health`);
 
   try {
     const dbInfo = await connectDB();

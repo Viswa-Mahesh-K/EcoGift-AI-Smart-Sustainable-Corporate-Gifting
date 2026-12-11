@@ -46,25 +46,25 @@ export default function SellerDashboard() {
       label: "Active Listings",
       value: data.totalProducts,
       sub: `${data.approvedProducts} approved · ${data.pendingProducts} pending`,
-      accent: "linear-gradient(135deg, #2563eb, #4f46e5)"
+      accent: "#064B35"
     },
     {
       label: "Rejected Products",
       value: data.rejectedProducts,
       sub: "Needs revision & resubmit",
-      accent: "linear-gradient(135deg, #dc2626, #f97316)"
+      accent: "#9F2D2D"
     },
     {
       label: "Seller Orders",
       value: data.totalOrders,
       sub: `Gross Sales ₹${Number(data.totalGrossSales || 0).toLocaleString("en-IN")}`,
-      accent: "linear-gradient(135deg, #7c3aed, #a855f7)"
+      accent: "#0B3829"
     },
     {
       label: "Net Earnings",
       value: `₹${Number(data.totalNetEarnings || 0).toLocaleString("en-IN")}`,
       sub: `Pending ₹${Number(data.pendingBalance || 0).toLocaleString("en-IN")}`,
-      accent: "linear-gradient(135deg, #059669, #10b981)"
+      accent: "linear-gradient(135deg, #064B35, #C99A45)"
     }
   ];
 

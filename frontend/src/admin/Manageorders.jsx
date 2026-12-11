@@ -228,8 +228,8 @@ export default function ManageOrders() {
               <div><strong>Amount:</strong> ₹{Number(selectedOrder.totalAmount || 0).toLocaleString("en-IN")}</div>
               <div><strong>Address:</strong> {selectedOrder.deliveryAddress || "N/A"}</div>
               {selectedOrder.giftCustomizationSnapshot && (
-                <div style={{ padding: 12, borderRadius: 10, background: "#f5f3ff", border: "1px solid #ddd6fe", fontSize: 13 }}>
-                  <strong style={{ color: "#4f46e5", display: "block", marginBottom: 4 }}>
+                <div style={{ padding: 12, borderRadius: 10, background: "#F7EFE5", border: "1px solid #C99A45", fontSize: 13 }}>
+                  <strong style={{ color: "#064B35", display: "block", marginBottom: 4 }}>
                     🎁 Support View: Personalized Gift Wrap ({selectedOrder.giftCustomizationSnapshot.wrapStyle} · {selectedOrder.giftCustomizationSnapshot.boxSize})
                   </strong>
                   <div>

@@ -5,14 +5,19 @@ let connectionPromise = null;
 
 /**
  * Resolve the MongoDB Atlas connection string from environment variables.
- * Supports MONGODB_URI (primary) or DATABASE_URL (fallback).
+ * Supports MONGO_URI, MONGODB_URI, or DATABASE_URL.
  */
 const getMongoUri = () => {
-  const uri = (process.env.MONGODB_URI || process.env.DATABASE_URL || "").trim();
+  const uri = (
+    process.env.MONGO_URI ||
+    process.env.MONGODB_URI ||
+    process.env.DATABASE_URL ||
+    ""
+  ).trim();
 
   if (!uri) {
     throw new Error(
-      "MONGODB_URI is not set in backend/.env. Paste your MongoDB Atlas connection string there."
+      "MONGO_URI / MONGODB_URI is not set in backend environment variables. Paste your MongoDB Atlas connection string."
     );
   }
 

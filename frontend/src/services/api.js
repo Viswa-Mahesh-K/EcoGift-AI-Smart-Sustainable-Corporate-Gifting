@@ -1,8 +1,28 @@
-
 import axios from "axios";
 
+export const resolveApiBaseUrl = () => {
+  const configured = String(import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
+  if (configured) {
+    return /\/api$/i.test(configured) ? configured : `${configured}/api`;
+  }
+  return import.meta.env.DEV ? "http://localhost:8081/api" : "/api";
+};
+
+export const resolveWsBaseUrl = () => {
+  const configuredWs = String(import.meta.env.VITE_WS_URL || "").trim().replace(/\/+$/, "");
+  if (configuredWs) {
+    return configuredWs;
+  }
+  const apiBase = resolveApiBaseUrl();
+  if (apiBase.startsWith("/")) {
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${window.location.host}`;
+  }
+  return apiBase.replace(/^http/i, "ws").replace(/\/api$/i, "");
+};
+
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:8081/api",
+  baseURL: resolveApiBaseUrl(),
   timeout: 15000,
   headers: {
     "Content-Type": "application/json",

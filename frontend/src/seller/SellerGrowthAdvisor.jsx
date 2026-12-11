@@ -32,8 +32,8 @@ export default function SellerGrowthAdvisor() {
         <div className="surface-card" style={{ padding: 24 }}>Unable to load growth report.</div>
       ) : (
         <div style={{ display: "grid", gap: 20 }}>
-          <div className="surface-card" style={{ padding: 22, background: "linear-gradient(135deg, #0f172a, #1e1b4b)", color: "#fff" }}>
-            <span className="pill-badge" style={{ background: "rgba(249,115,22,0.28)", color: "#fed7aa", marginBottom: 8 }}>
+          <div className="surface-card" style={{ padding: 22, background: "linear-gradient(135deg, #0B3829, #064B35)", border: "1px solid rgba(201,154,69,0.4)", color: "#FFF8F1" }}>
+            <span className="pill-badge" style={{ background: "rgba(255,248,241,0.12)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 8 }}>
               Engine: {report.source}
             </span>
             <p style={{ fontSize: 16, lineHeight: 1.6 }}>{report.executiveInsight}</p>

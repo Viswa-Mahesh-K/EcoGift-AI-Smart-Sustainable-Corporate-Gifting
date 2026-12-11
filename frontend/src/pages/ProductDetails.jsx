@@ -219,7 +219,7 @@ export default function ProductDetails() {
         .pd-meter-fill {
           height: 100%;
           border-radius: 999px;
-          background: linear-gradient(90deg, #2563eb, #059669);
+          background: linear-gradient(90deg, #064B35, #C99A45);
         }
 
         .pd-qty-row {

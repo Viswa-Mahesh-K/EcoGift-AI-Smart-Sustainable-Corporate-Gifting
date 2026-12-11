@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import { getProductMerchandising, resolveProductImage } from "../utils/productVisuals";
 
 export default function ProductCard({ product, onAddToHamper }) {
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
 
   if (!product) return null;
 
@@ -13,7 +15,7 @@ export default function ProductCard({ product, onAddToHamper }) {
     brand,
     price,
     category = "Curated Gift",
-    description = "Thoughtfully crafted sustainable corporate gift.",
+    description = "Thoughtfully curated luxury gift crafted with refined materials.",
     ecoFriendly = true,
     stock
   } = product;
@@ -33,43 +35,43 @@ export default function ProductCard({ product, onAddToHamper }) {
   return (
     <>
       <style>{`
-        .lux-product-card {
-          background: #ffffff;
-          border: 1px solid rgba(79, 70, 229, 0.12);
-          border-radius: 20px;
+        .gg-product-card {
+          background: #FFFFFF;
+          border: 1px solid #EADBC8;
+          border-radius: 18px;
           overflow: hidden;
           display: flex;
           flex-direction: column;
-          box-shadow: var(--shadow-sm);
-          transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+          box-shadow: 0 4px 16px rgba(11, 56, 41, 0.04);
+          transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
 
-        .lux-product-card:hover {
-          transform: translateY(-6px);
-          box-shadow: var(--shadow-md);
-          border-color: rgba(37, 99, 235, 0.32);
+        .gg-product-card:hover {
+          transform: translateY(-4px);
+          box-shadow: 0 14px 30px rgba(11, 56, 41, 0.09);
+          border-color: rgba(201, 154, 69, 0.65);
         }
 
-        .lux-card-media {
+        .gg-card-media {
           position: relative;
           aspect-ratio: 4 / 3;
-          background: linear-gradient(135deg, #f5f3ff, #fef3c7);
+          background: #F7EFE5;
           overflow: hidden;
           display: block;
         }
 
-        .lux-card-media img {
+        .gg-card-media img {
           width: 100%;
           height: 100%;
           object-fit: cover;
           transition: transform 0.45s ease;
         }
 
-        .lux-product-card:hover .lux-card-media img {
-          transform: scale(1.07);
+        .gg-product-card:hover .gg-card-media img {
+          transform: scale(1.06);
         }
 
-        .lux-card-badges {
+        .gg-card-badges {
           position: absolute;
           top: 12px;
           left: 12px;
@@ -78,59 +80,83 @@ export default function ProductCard({ product, onAddToHamper }) {
           flex-wrap: wrap;
         }
 
-        .lux-discount-pill {
-          background: linear-gradient(135deg, #f97316, #ea580c);
-          color: #ffffff;
-          padding: 5px 10px;
-          border-radius: 999px;
-          font-size: 10.5px;
-          font-weight: 800;
-          box-shadow: 0 4px 12px rgba(249, 115, 22, 0.34);
-        }
-
-        .lux-eco-pill {
-          background: rgba(15, 23, 42, 0.82);
-          backdrop-filter: blur(8px);
-          color: #e0e7ff;
-          padding: 5px 10px;
+        .gg-discount-pill {
+          background: #064B35;
+          color: #FFF8F1;
+          border: 1px solid rgba(201, 154, 69, 0.45);
+          padding: 4px 10px;
           border-radius: 999px;
           font-size: 10.5px;
           font-weight: 700;
         }
 
-        .lux-wish-btn {
+        .gg-eco-pill {
+          background: rgba(255, 248, 241, 0.92);
+          color: #064B35;
+          border: 1px solid #EADBC8;
+          padding: 4px 9px;
+          border-radius: 999px;
+          font-size: 10.5px;
+          font-weight: 600;
+        }
+
+        .gg-wish-btn {
           position: absolute;
           top: 12px;
           right: 12px;
-          width: 36px;
-          height: 36px;
+          width: 34px;
+          height: 34px;
           border-radius: 50%;
-          border: none;
-          background: rgba(255, 255, 255, 0.94);
-          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+          border: 1px solid #EADBC8;
+          background: rgba(255, 248, 241, 0.94);
           display: grid;
           place-items: center;
-          font-size: 16px;
+          font-size: 15px;
           cursor: pointer;
-          transition: transform 0.2s ease, background 0.2s ease;
+          transition: transform 0.2s ease, border-color 0.2s ease;
         }
 
-        .lux-wish-btn:hover {
-          transform: scale(1.1);
+        .gg-wish-btn:hover {
+          transform: scale(1.08);
+          border-color: #C99A45;
         }
 
-        .lux-wish-btn.liked {
-          background: #fff1f2;
+        .gg-wish-btn.liked {
+          background: #FFF8F1;
+          border-color: #C99A45;
         }
 
-        .lux-card-body {
+        .gg-quick-btn {
+          position: absolute;
+          bottom: 10px;
+          right: 10px;
+          padding: 5px 11px;
+          border-radius: 999px;
+          border: 1px solid rgba(201, 154, 69, 0.5);
+          background: rgba(11, 56, 41, 0.88);
+          color: #FFF8F1;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          opacity: 0;
+          transform: translateY(4px);
+          transition: opacity 0.22s ease, transform 0.22s ease;
+        }
+
+        .gg-product-card:hover .gg-quick-btn {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .gg-card-body {
           padding: 18px;
           display: flex;
           flex-direction: column;
           flex: 1;
+          background: #FFF8F1;
         }
 
-        .lux-card-meta {
+        .gg-card-meta {
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -138,41 +164,42 @@ export default function ProductCard({ product, onAddToHamper }) {
           margin-bottom: 8px;
         }
 
-        .lux-card-cat {
-          font-size: 11px;
-          font-weight: 800;
+        .gg-card-cat {
+          font-size: 10.5px;
+          font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.06em;
-          color: var(--indigo);
-          background: var(--lavender-bg);
-          padding: 4px 9px;
+          color: #064B35;
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
+          padding: 3px 9px;
           border-radius: 999px;
         }
 
-        .lux-card-rating {
+        .gg-card-rating {
           font-size: 12px;
           font-weight: 700;
-          color: #b45309;
+          color: #C99A45;
         }
 
-        .lux-card-title {
+        .gg-card-title {
           font-family: var(--font-display);
-          font-size: 17px;
-          font-weight: 700;
-          color: var(--navy);
+          font-size: 18px;
+          font-weight: 600;
+          color: #252525;
           text-decoration: none;
           line-height: 1.3;
-          margin-bottom: 6px;
+          margin-bottom: 5px;
           display: block;
         }
 
-        .lux-card-title:hover {
-          color: var(--electric-blue);
+        .gg-card-title:hover {
+          color: #064B35;
         }
 
-        .lux-card-desc {
-          font-size: 13px;
-          color: var(--text-subtle);
+        .gg-card-desc {
+          font-size: 12.8px;
+          color: #6e6a63;
           line-height: 1.5;
           margin-bottom: 14px;
           display: -webkit-box;
@@ -181,7 +208,7 @@ export default function ProductCard({ product, onAddToHamper }) {
           overflow: hidden;
         }
 
-        .lux-card-price-row {
+        .gg-card-price-row {
           display: flex;
           align-items: baseline;
           gap: 8px;
@@ -189,104 +216,198 @@ export default function ProductCard({ product, onAddToHamper }) {
           margin-bottom: 14px;
         }
 
-        .lux-price-now {
+        .gg-price-now {
           font-family: var(--font-display);
           font-size: 21px;
-          font-weight: 800;
-          color: var(--navy);
+          font-weight: 700;
+          color: #064B35;
         }
 
-        .lux-price-old {
+        .gg-price-old {
           font-size: 13px;
-          color: #94a3b8;
+          color: #8f887d;
           text-decoration: line-through;
         }
 
-        .lux-stock-hint {
+        .gg-stock-hint {
           margin-left: auto;
           font-size: 11px;
-          font-weight: 700;
-          color: var(--success);
+          font-weight: 600;
+          color: #064B35;
         }
 
-        .lux-card-actions {
+        .gg-card-actions {
           display: grid;
           grid-template-columns: 1fr auto;
           gap: 8px;
         }
 
-        .lux-card-actions .btn {
-          padding: 10px 14px;
-          font-size: 13px;
+        .gg-card-actions .btn {
+          padding: 9px 14px;
+          font-size: 12.8px;
+        }
+
+        .gg-qv-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 2500;
+          background: rgba(11, 56, 41, 0.55);
+          backdrop-filter: blur(4px);
+          display: grid;
+          place-items: center;
+          padding: 20px;
+        }
+
+        .gg-qv-modal {
+          width: 100%;
+          max-width: 720px;
+          background: #FFF8F1;
+          border: 1px solid #C99A45;
+          border-radius: 22px;
+          overflow: hidden;
+          display: grid;
+          grid-template-columns: 1fr 1.1fr;
+          box-shadow: 0 24px 60px rgba(11, 56, 41, 0.25);
+        }
+
+        @media (max-width: 680px) {
+          .gg-qv-modal {
+            grid-template-columns: 1fr;
+          }
+          .gg-quick-btn {
+            opacity: 1;
+            transform: none;
+          }
         }
       `}</style>
 
-      <article className="lux-product-card">
+      <article className="gg-product-card">
         <div style={{ position: "relative" }}>
-          <Link to={`/products/${id}`} className="lux-card-media">
+          <Link to={`/products/${id}`} className="gg-card-media">
             <img src={imageSrc} alt={name} loading="lazy" />
           </Link>
 
-          <div className="lux-card-badges">
-            <span className="lux-discount-pill">-{discountPercent}% OFF</span>
-            {ecoFriendly && <span className="lux-eco-pill">Eco Certified</span>}
+          <div className="gg-card-badges">
+            <span className="gg-discount-pill">-{discountPercent}%</span>
+            {ecoFriendly && <span className="gg-eco-pill">Artisan Eco</span>}
           </div>
 
           <button
             type="button"
-            className={`lux-wish-btn ${liked ? "liked" : ""}`}
+            className={`gg-wish-btn ${liked ? "liked" : ""}`}
             onClick={() => toggleWishlist(product)}
             aria-label={liked ? "Remove from wishlist" : "Add to wishlist"}
           >
-            {liked ? "❤️" : "🤍"}
+            {liked ? "♥" : "♡"}
+          </button>
+
+          <button
+            type="button"
+            className="gg-quick-btn"
+            onClick={() => setQuickViewOpen(true)}
+          >
+            Quick View
           </button>
         </div>
 
-        <div className="lux-card-body">
-          <div className="lux-card-meta">
-            <span className="lux-card-cat">{category}</span>
-            <span className="lux-card-rating">
+        <div className="gg-card-body">
+          <div className="gg-card-meta">
+            <span className="gg-card-cat">{category}</span>
+            <span className="gg-card-rating">
               ★ {rating} ({reviewCount})
             </span>
           </div>
 
-          <Link to={`/products/${id}`} className="lux-card-title">
+          <Link to={`/products/${id}`} className="gg-card-title">
             {name}
           </Link>
           {brand && (
-            <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-subtle)", marginBottom: 4 }}>
-              by {brand}
+            <div style={{ fontSize: 11.5, fontWeight: 600, color: "#6e6a63", marginBottom: 4 }}>
+              Atelier: {brand}
             </div>
           )}
 
-          <p className="lux-card-desc">{description}</p>
+          <p className="gg-card-desc">{description}</p>
 
-          <div className="lux-card-price-row">
-            <span className="lux-price-now">
+          <div className="gg-card-price-row">
+            <span className="gg-price-now">
               ₹{Number(price || 0).toLocaleString("en-IN")}
             </span>
-            <span className="lux-price-old">
+            <span className="gg-price-old">
               ₹{compareAtPrice.toLocaleString("en-IN")}
             </span>
             {stock !== undefined && (
-              <span className="lux-stock-hint">{stock} in stock</span>
+              <span className="gg-stock-hint">{stock} left</span>
             )}
           </div>
 
-          <div className="lux-card-actions">
+          <div className="gg-card-actions">
             <button
               type="button"
               className="btn btn-primary"
               onClick={handlePrimaryAction}
             >
-              + Add to Cart
+              Add to Cart
             </button>
             <Link to={`/products/${id}`} className="btn btn-outline">
-              View
+              Details
             </Link>
           </div>
         </div>
       </article>
+
+      {quickViewOpen && (
+        <div className="gg-qv-overlay" onClick={() => setQuickViewOpen(false)}>
+          <div className="gg-qv-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ background: "#F7EFE5", minHeight: 280 }}>
+              <img
+                src={imageSrc}
+                alt={name}
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </div>
+            <div style={{ padding: 26, display: "flex", flexDirection: "column", gap: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span className="gg-card-cat">{category}</span>
+                <button
+                  type="button"
+                  onClick={() => setQuickViewOpen(false)}
+                  style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#252525" }}
+                >
+                  ✕
+                </button>
+              </div>
+              <h3 style={{ fontSize: 24, color: "#064B35" }}>{name}</h3>
+              <div style={{ fontSize: 13, color: "#C99A45", fontWeight: 700 }}>
+                ★ {rating} ({reviewCount} reviews) {stock !== undefined ? `· ${stock} in stock` : ""}
+              </div>
+              <p style={{ fontSize: 13.5, lineHeight: 1.6, color: "#525252", margin: 0 }}>{description}</p>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4 }}>
+                <strong style={{ fontSize: 24, color: "#064B35", fontFamily: "var(--font-display)" }}>
+                  ₹{Number(price || 0).toLocaleString("en-IN")}
+                </strong>
+                <span className="gg-price-old">₹{compareAtPrice.toLocaleString("en-IN")}</span>
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: "auto", paddingTop: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    handlePrimaryAction();
+                    setQuickViewOpen(false);
+                  }}
+                >
+                  Add to Cart
+                </button>
+                <Link to={`/products/${id}`} className="btn btn-outline" onClick={() => setQuickViewOpen(false)}>
+                  Full Details →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

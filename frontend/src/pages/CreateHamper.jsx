@@ -41,8 +41,8 @@ export default function CreateHamper() {
   const [greetingTitle, setGreetingTitle] = useState("A Special Gift For You");
   const [aiBudget, setAiBudget] = useState("4000");
   const [wrapStyle, setWrapStyle] = useState("Classic");
-  const [boxColor, setBoxColor] = useState("#1e1b4b");
-  const [ribbonColor, setRibbonColor] = useState("#f97316");
+  const [boxColor, setBoxColor] = useState("#064B35");
+  const [ribbonColor, setRibbonColor] = useState("#C99A45");
   const [boxSize, setBoxSize] = useState("MEDIUM");
   const [cardStyle, setCardStyle] = useState("ELEGANT");
   const [fontStyle, setFontStyle] = useState("SERIF");
@@ -61,8 +61,8 @@ export default function CreateHamper() {
     setActiveHamperId(h.id || "");
     setName(h.hamperName || h.name || "");
     setWrapStyle(normalizeStudioWrap(h.wrapStyle));
-    setBoxColor(h.boxColor || "#1e1b4b");
-    setRibbonColor(h.ribbonColor || "#f97316");
+    setBoxColor(h.boxColor || "#064B35");
+    setRibbonColor(h.ribbonColor || "#C99A45");
     setBoxSize(h.boxSize || "MEDIUM");
     setGreetingTitle(h.greetingTitle || "A Special Gift For You");
     setGreetingCardMessage(h.greetingCardMessage || "");
@@ -84,8 +84,8 @@ export default function CreateHamper() {
     setActiveHamperId("");
     setName("");
     setWrapStyle("Classic");
-    setBoxColor("#1e1b4b");
-    setRibbonColor("#f97316");
+    setBoxColor("#064B35");
+    setRibbonColor("#C99A45");
     setBoxSize("MEDIUM");
     setGreetingTitle("A Special Gift For You");
     setGreetingCardMessage("");
@@ -297,30 +297,31 @@ export default function CreateHamper() {
     <main className="page-shell">
       <style>{`
         .studio-banner {
-          background: linear-gradient(135deg, #1e1b4b 0%, #4f46e5 55%, #f97316 125%);
-          color: #ffffff;
-          border-radius: 26px;
+          background: linear-gradient(135deg, #0B3829 0%, #064B35 100%);
+          color: #FFF8F1;
+          border: 1px solid rgba(201, 154, 69, 0.4);
+          border-radius: 24px;
           padding: 32px 36px;
           display: grid;
           grid-template-columns: 1.3fr 0.75fr;
           gap: 24px;
           align-items: center;
           margin-bottom: 28px;
-          box-shadow: var(--shadow-lg);
+          box-shadow: var(--shadow-md);
         }
 
         .studio-banner img {
           width: 100%;
           aspect-ratio: 16 / 10;
           object-fit: cover;
-          border-radius: 18px;
-          border: 1px solid rgba(255, 255, 255, 0.28);
+          border-radius: 16px;
+          border: 1px solid rgba(201, 154, 69, 0.45);
           box-shadow: var(--shadow-md);
         }
 
         .studio-layout {
           display: grid;
-          grid-template-columns: 1.45fr 1fr;
+          grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
           gap: 26px;
           align-items: start;
         }
@@ -332,17 +333,18 @@ export default function CreateHamper() {
         }
 
         .studio-card {
-          background: #151C2B; color: #F5F3FF;
-          border: 1.5px solid var(--border);
-          border-radius: 20px;
+          background: #FFFFFF;
+          color: #252525;
+          border: 1px solid #EADBC8;
+          border-radius: 18px;
           overflow: hidden;
           box-shadow: var(--shadow-sm);
           transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         }
 
         .studio-card.selected {
-          border-color: var(--orange);
-          box-shadow: 0 12px 28px rgba(249, 115, 22, 0.16);
+          border-color: #C99A45;
+          box-shadow: 0 12px 26px rgba(11, 56, 41, 0.12);
         }
 
         .studio-card:hover {
@@ -427,10 +429,11 @@ export default function CreateHamper() {
 
         .preview-input {
           width: 100%;
-          padding: 13px 14px;
-          border-radius: 12px;
-          border: 1.5px solid var(--border);
-          background: #151C2B; color: #F5F3FF;
+          padding: 12px 14px;
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFFFFF;
+          color: #252525;
           font-size: 14px;
           margin: 8px 0 16px;
         }
@@ -686,9 +689,9 @@ export default function CreateHamper() {
                 padding: "20px 14px",
                 textAlign: "center",
                 borderRadius: 12,
-                background: "#151C2B",
-                border: "1px dashed var(--border)",
-                color: "#F5F3FF",
+                background: "#F7EFE5",
+                border: "1px dashed #EADBC8",
+                color: "#6e6a63",
                 fontSize: 13,
                 marginBottom: 18
               }}

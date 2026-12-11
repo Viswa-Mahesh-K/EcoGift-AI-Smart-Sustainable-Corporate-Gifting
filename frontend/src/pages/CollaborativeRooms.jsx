@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
+import { resolveWsBaseUrl } from "../services/api";
 import authService from "../services/authService";
 import productService from "../services/productService";
 import roomService from "../services/roomService";
@@ -62,8 +63,7 @@ export default function CollaborativeRooms() {
   // Real-time WebSocket room updates
   useEffect(() => {
     if (!activeRoom?.roomCode) return undefined;
-    const apiBase = import.meta.env.VITE_API_URL || "http://localhost:8081/api";
-    const wsUrl = apiBase.replace(/^http/i, "ws").replace(/\/api\/?$/, "") + `/ws/rooms?roomCode=${activeRoom.roomCode}`;
+    const wsUrl = `${resolveWsBaseUrl()}/ws/rooms?roomCode=${activeRoom.roomCode}`;
     let ws;
     try {
       ws = new WebSocket(wsUrl);

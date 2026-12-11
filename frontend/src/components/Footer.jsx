@@ -4,26 +4,16 @@ export default function Footer() {
   return (
     <>
       <style>{`
-        .lux-footer {
-          background: linear-gradient(155deg, #0f172a 0%, #1e1b4b 65%, #172554 100%);
-          color: #e2e8f0;
+        .gg-footer {
+          background: #0B3829;
+          color: #F7EFE5;
           padding: 68px 5% 28px;
           margin-top: auto;
           position: relative;
-          overflow: hidden;
+          border-top: 2px solid #C99A45;
         }
 
-        .lux-footer::before {
-          content: "";
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 3px;
-          background: linear-gradient(90deg, #2563eb, #8b5cf6, #f97316);
-        }
-
-        .lux-footer-grid {
+        .gg-footer-grid {
           max-width: 1320px;
           margin: 0 auto;
           display: grid;
@@ -31,155 +21,154 @@ export default function Footer() {
           gap: 40px;
         }
 
-        .lux-footer-logo {
+        .gg-footer-logo {
           font-family: var(--font-display);
           font-size: 26px;
-          font-weight: 800;
-          color: #ffffff;
-          letter-spacing: -0.03em;
+          font-weight: 700;
+          color: #FFF8F1;
+          letter-spacing: -0.02em;
           margin-bottom: 14px;
         }
 
-        .lux-footer-logo span {
-          background: linear-gradient(135deg, #38bdf8, #f97316);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
+        .gg-footer-logo span {
+          color: #C99A45;
         }
 
-        .lux-footer-desc {
-          color: #94a3b8;
+        .gg-footer-desc {
+          color: rgba(247, 239, 229, 0.78);
           font-size: 13.5px;
           line-height: 1.75;
-          max-width: 310px;
+          max-width: 320px;
         }
 
-        .lux-footer-badges {
+        .gg-footer-badges {
           display: flex;
           gap: 8px;
           flex-wrap: wrap;
           margin-top: 18px;
         }
 
-        .lux-footer-chip {
+        .gg-footer-chip {
           font-size: 11px;
-          font-weight: 700;
-          padding: 6px 11px;
+          font-weight: 600;
+          padding: 5px 11px;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.08);
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          color: #e2e8f0;
+          background: rgba(255, 248, 241, 0.08);
+          border: 1px solid rgba(201, 154, 69, 0.35);
+          color: #F7EFE5;
         }
 
-        .lux-footer h3 {
-          font-size: 14px;
-          font-weight: 800;
+        .gg-footer h3 {
+          font-family: var(--font-sans);
+          font-size: 12px;
+          font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.06em;
-          color: #ffffff;
+          letter-spacing: 0.1em;
+          color: #C99A45;
           margin-bottom: 18px;
         }
 
-        .lux-footer-links {
+        .gg-footer-links {
           display: flex;
           flex-direction: column;
           gap: 11px;
         }
 
-        .lux-footer-links a {
-          color: #cbd5e1;
+        .gg-footer-links a {
+          color: rgba(255, 248, 241, 0.85);
           text-decoration: none;
           font-size: 13.5px;
           transition: color 0.2s ease, transform 0.2s ease;
         }
 
-        .lux-footer-links a:hover {
-          color: #fb923c;
+        .gg-footer-links a:hover {
+          color: #C99A45;
           transform: translateX(4px);
         }
 
-        .lux-footer-contact {
+        .gg-footer-contact {
           font-size: 13.5px;
-          color: #cbd5e1;
+          color: rgba(255, 248, 241, 0.84);
           line-height: 2;
         }
 
-        .lux-footer-bottom {
+        .gg-footer-bottom {
           max-width: 1320px;
           margin: 44px auto 0;
           padding-top: 22px;
-          border-top: 1px solid rgba(255, 255, 255, 0.12);
+          border-top: 1px solid rgba(201, 154, 69, 0.22);
           display: flex;
           justify-content: space-between;
           align-items: center;
           flex-wrap: wrap;
           gap: 14px;
           font-size: 12.5px;
-          color: #94a3b8;
+          color: rgba(247, 239, 229, 0.68);
         }
 
         @media (max-width: 900px) {
-          .lux-footer-grid {
+          .gg-footer-grid {
             grid-template-columns: repeat(2, 1fr);
           }
         }
 
         @media (max-width: 560px) {
-          .lux-footer-grid {
+          .gg-footer-grid {
             grid-template-columns: 1fr;
           }
         }
       `}</style>
 
-      <footer className="lux-footer">
-        <div className="lux-footer-grid">
+      <footer className="gg-footer">
+        <div className="gg-footer-grid">
           <div>
-            <div className="lux-footer-logo">
-              ✦ Eco<span>Gifts</span>
+            <div className="gg-footer-logo">
+              Golden<span>Gifts</span>
             </div>
-            <p className="lux-footer-desc">
-              Elevated sustainable gifting for forward-thinking teams. Curate bespoke hampers,
-              unlock bulk corporate pricing, and track every order seamlessly.
+            <p className="gg-footer-desc">
+              A luxury gifting house crafting memorable bespoke hampers, timeless keepsakes, and
+              seamless corporate gifting with elevated presentation.
             </p>
-            <div className="lux-footer-badges">
-              <span className="lux-footer-chip">Carbon-Conscious</span>
-              <span className="lux-footer-chip">GST Invoicing</span>
-              <span className="lux-footer-chip">AI Curated</span>
+            <div className="gg-footer-badges">
+              <span className="gg-footer-chip">Bespoke Wrapping</span>
+              <span className="gg-footer-chip">GST Invoicing</span>
+              <span className="gg-footer-chip">3D Unboxing</span>
             </div>
           </div>
 
           <div>
-            <h3>Shop & Curate</h3>
-            <div className="lux-footer-links">
-              <Link to="/products">All Products</Link>
-              <Link to="/recommendations">AI Gift Advisor</Link>
-              <Link to="/hamper-builder">Custom Hamper Studio</Link>
-              <Link to="/cart">Cart & Checkout</Link>
+            <h3>Collections</h3>
+            <div className="gg-footer-links">
+              <Link to="/products">All Collections</Link>
+              <Link to="/gift-detective">Gift Detective</Link>
+              <Link to="/hamper-builder">Hamper Atelier</Link>
+              <Link to="/3d-unboxing">3D Unboxing</Link>
             </div>
           </div>
 
           <div>
-            <h3>Account & Orders</h3>
-            <div className="lux-footer-links">
+            <h3>Client Services</h3>
+            <div className="gg-footer-links">
               <Link to="/my-hamper">Saved Hampers</Link>
-              <Link to="/quotations">My Quotations</Link>
+              <Link to="/quotations">Corporate Quotations</Link>
               <Link to="/orders">My Orders</Link>
-              <Link to="/profile">Company Profile</Link>
+              <Link to="/profile">Account Profile</Link>
             </div>
           </div>
 
           <div>
-            <h3>Corporate Desk</h3>
-            <div className="lux-footer-contact">
-              <div>support@ecogifts.com</div>
+            <h3>Concierge Desk</h3>
+            <div className="gg-footer-contact">
+              <div>concierge@goldengifts.com</div>
               <div>+91 80 4120 9800</div>
-              <div>Bengaluru • Mumbai • Delhi NCR</div>
+              <div>Bengaluru • Mumbai • New Delhi</div>
             </div>
           </div>
         </div>
 
-        <div className="lux-footer-bottom">
-          <span>© {new Date().getFullYear()} EcoGifts Corporate Platform. All rights reserved.</span>
-          <span>Crafted with vibrant sustainable design</span>
+        <div className="gg-footer-bottom">
+          <span>© {new Date().getFullYear()} GoldenGifts Atelier. All rights reserved.</span>
+          <span>Thoughtfully curated luxury gifting</span>
         </div>
       </footer>
     </>

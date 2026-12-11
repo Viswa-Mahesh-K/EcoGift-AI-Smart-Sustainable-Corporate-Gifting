@@ -91,8 +91,8 @@ export default function CheckoutPersonalize() {
   const [designLibrary, setDesignLibrary] = useState([]);
   const [designName, setDesignName] = useState("Personalized Gift Box");
   const [saveToLibrary, setSaveToLibrary] = useState(false);
-  const [boxColor, setBoxColor] = useState("#1e1b4b");
-  const [ribbonColor, setRibbonColor] = useState("#fbbf24");
+  const [boxColor, setBoxColor] = useState("#064B35");
+  const [ribbonColor, setRibbonColor] = useState("#C99A45");
   const [wrapStyle, setWrapStyle] = useState("Luxury");
   const [boxSize, setBoxSize] = useState(() => (totalUnits <= 3 ? "SMALL" : totalUnits <= 8 ? "MEDIUM" : "LARGE"));
   const [greetingTitle, setGreetingTitle] = useState("A Special Gift For You");
@@ -401,11 +401,12 @@ export default function CheckoutPersonalize() {
                 fontWeight: 700,
                 textAlign: "center",
                 background: active
-                  ? "linear-gradient(135deg, #4f46e5, #6366f1)"
+                  ? "#064B35"
                   : done
-                    ? "#dcfce7"
-                    : "var(--cream)",
-                color: active ? "#fff" : done ? "#166534" : "var(--text-subtle)"
+                    ? "#E8F3EE"
+                    : "#F7EFE5",
+                color: active ? "#FFF8F1" : done ? "#064B35" : "#6e6a63",
+                border: active ? "1px solid #C99A45" : "1px solid #EADBC8"
               }}
             >
               {done ? "✓ " : ""}{st.label}
@@ -515,9 +516,9 @@ export default function CheckoutPersonalize() {
 
       {/* STEP 2: PERSONALIZE YOUR GIFT (3D + AI + GREETING CARD + SURPRISE REVEAL) */}
       {step === 2 && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr", gap: 22, alignItems: "start" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 1fr)", gap: 22, alignItems: "start" }}>
           {/* Left: Live 3D Gift Box */}
-          <div className="surface-card" style={{ padding: 20, position: "sticky", top: 20 }}>
+          <div className="surface-card" style={{ padding: 20, position: "sticky", top: 20, minWidth: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
               <strong style={{ fontSize: 15 }}>Live 3D Gift Preview ({cart.length} product types · {totalUnits} units)</strong>
               <span className="pill-badge" style={{ background: "#fef3c7", color: "#92400e" }}>
@@ -860,7 +861,7 @@ export default function CheckoutPersonalize() {
             {!skippedCustomization && savedCustomization ? (
               <div style={{ padding: 16, borderRadius: 14, background: "#f5f3ff", border: "1px solid #ddd6fe" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <strong style={{ color: "#4f46e5" }}>Personalized 3D Gift Box Saved ✓</strong>
+                  <strong style={{ color: "#064B35" }}>Personalized 3D Gift Box Saved ✓</strong>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setStep(2)}>Edit Wrap</button>
                 </div>
                 <div style={{ fontSize: 13.5, display: "grid", gap: 4 }}>
@@ -873,9 +874,9 @@ export default function CheckoutPersonalize() {
                   )}
                 </div>
                 {previewUrl && (
-                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #c4b5fd", fontSize: 12.5 }}>
+                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #EADBC8", fontSize: 12.5 }}>
                     Digital Gift Preview Link:{" "}
-                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: "#4f46e5", fontWeight: 700 }}>
+                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: "#064B35", fontWeight: 700 }}>
                       Open 3D Recipient Preview ↗
                     </a>
                   </div>
@@ -956,8 +957,8 @@ export default function CheckoutPersonalize() {
           </p>
 
           {(confirmedOrder.giftCustomizationSnapshot?.shareToken || previewUrl) && (
-            <div style={{ padding: 16, borderRadius: 14, background: "#f5f3ff", border: "1px solid #ddd6fe" }}>
-              <strong style={{ display: "block", marginBottom: 6, color: "#4f46e5" }}>
+            <div style={{ padding: 16, borderRadius: 14, background: "#F7EFE5", border: "1px solid #C99A45" }}>
+              <strong style={{ display: "block", marginBottom: 6, color: "#064B35" }}>
                 Shareable Digital 3D Gift Preview Link
               </strong>
               <p style={{ fontSize: 13, color: "var(--text-subtle)", margin: "0 0 10px" }}>

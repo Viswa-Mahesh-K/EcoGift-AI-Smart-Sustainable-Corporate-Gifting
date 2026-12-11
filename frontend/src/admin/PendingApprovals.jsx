@@ -204,15 +204,15 @@ export default function PendingApprovals() {
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                     <strong style={{ fontSize: 18 }}>{p.name}</strong>
-                    <span className="pill-badge" style={{ background: "#ede9fe", color: "#5b21b6" }}>
+                    <span className="pill-badge">
                       {p.category}
                     </span>
-                    <span className="pill-badge" style={{ background: "#ecfdf5", color: "#065f46" }}>
-                      Eco {p.sustainabilityScore}/100
+                    <span className="pill-badge" style={{ background: "#E8F3EE", color: "#064B35" }}>
+                      Craft {p.sustainabilityScore}/100
                     </span>
                   </div>
                   <div style={{ fontSize: 13.5, color: "var(--text-subtle)", marginTop: 4 }}>
-                    Seller: <strong>{p.sellerName || "EcoGifts Official"}</strong> · Price: ₹
+                    Seller: <strong>{p.sellerName || "GoldenGifts Atelier"}</strong> · Price: ₹
                     {Number(p.price).toLocaleString("en-IN")} · Stock: {p.availableStock ?? p.stock ?? 0}
                   </div>
                   <p style={{ fontSize: 13.5, marginTop: 6 }}>{p.description || "No description provided."}</p>

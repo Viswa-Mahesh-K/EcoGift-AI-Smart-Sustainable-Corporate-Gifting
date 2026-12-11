@@ -6,21 +6,25 @@ import productService from "../services/productService";
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategory = searchParams.get("category") || "ALL";
+  const initialQuery = searchParams.get("q") || "";
 
   const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialQuery);
   const [priceRange, setPriceRange] = useState("ALL");
   const [ecoOnly, setEcoOnly] = useState(false);
   const [sortBy, setSortBy] = useState("featured");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    setTimeout(() => setSearch(initialQuery), 0);
+  }, [initialQuery]);
+
   const setSelectedCategory = (cat) => {
-    if (!cat || cat === "ALL") {
-      setSearchParams({});
-    } else {
-      setSearchParams({ category: cat });
-    }
+    const next = {};
+    if (cat && cat !== "ALL") next.category = cat;
+    if (search.trim()) next.q = search.trim();
+    setSearchParams(next);
   };
 
   useEffect(() => {
@@ -31,7 +35,7 @@ export default function Products() {
         setProducts(Array.isArray(data) ? data : data?.products || response.products || []);
       })
       .catch(() => {
-        setError("Unable to load products. Please check your backend connection.");
+        setError("Unable to load collections. Please verify your backend server.");
       })
       .finally(() => setLoading(false));
   }, []);
@@ -58,7 +62,7 @@ export default function Products() {
       const price = Number(product.price) || 0;
       const matchesPrice =
         priceRange === "ALL" ||
-        (priceRange === "UNDER_500" && price < 500) ||
+        (priceRange === "UNDER_500" && price <= 500) ||
         (priceRange === "500_1000" && price >= 500 && price <= 1000) ||
         (priceRange === "OVER_1000" && price > 1000);
 
@@ -79,36 +83,36 @@ export default function Products() {
   return (
     <main className="page-shell">
       <style>{`
-        .catalog-banner {
-          background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 58%, #2563eb 100%);
-          color: #ffffff;
-          border-radius: 24px;
-          padding: 36px 38px;
+        .gg-catalog-banner {
+          background: #F7EFE5;
+          border: 1px solid #EADBC8;
+          border-radius: 22px;
+          padding: 36px 40px;
           display: flex;
           justify-content: space-between;
           align-items: center;
           gap: 24px;
           flex-wrap: wrap;
-          margin-bottom: 26px;
-          box-shadow: var(--shadow-md);
+          margin-bottom: 24px;
         }
 
-        .catalog-banner h1 {
-          font-size: clamp(26px, 3.4vw, 38px);
+        .gg-catalog-banner h1 {
+          font-size: clamp(28px, 3.4vw, 40px);
+          color: #064B35;
           margin-bottom: 8px;
         }
 
-        .catalog-banner p {
-          color: #cbd5e1;
+        .gg-catalog-banner p {
+          color: #525252;
           font-size: 14.5px;
-          max-width: 560px;
+          max-width: 580px;
           margin: 0;
         }
 
-        .catalog-controls {
-          background: #ffffff;
-          border: 1px solid var(--border);
-          border-radius: 20px;
+        .gg-catalog-controls {
+          background: #FFFFFF;
+          border: 1px solid #EADBC8;
+          border-radius: 18px;
           padding: 20px;
           box-shadow: var(--shadow-sm);
           margin-bottom: 26px;
@@ -117,181 +121,180 @@ export default function Products() {
           gap: 16px;
         }
 
-        .catalog-top-row {
+        .gg-catalog-top {
           display: grid;
           grid-template-columns: 1.6fr 1fr 1fr auto;
           gap: 12px;
           align-items: center;
         }
 
-        .catalog-input,
-        .catalog-select {
+        .gg-catalog-input,
+        .gg-catalog-select {
           width: 100%;
-          padding: 12px 14px;
-          border-radius: 12px;
-          border: 1.5px solid var(--border);
-          background: var(--cream);
-          font-size: 14px;
-          color: var(--navy);
+          padding: 11px 14px;
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #FFF8F1;
+          font-size: 13.5px;
+          color: #252525;
           outline: none;
-          transition: border-color 0.2s ease, background 0.2s ease;
         }
 
-        .catalog-input:focus,
-        .catalog-select:focus {
-          border-color: var(--electric-blue);
-          background: #ffffff;
+        .gg-catalog-input:focus,
+        .gg-catalog-select:focus {
+          border-color: #064B35;
         }
 
-        .eco-toggle {
+        .gg-eco-toggle {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          padding: 11px 14px;
-          border-radius: 12px;
-          border: 1.5px solid var(--border);
-          background: var(--lavender-bg);
+          padding: 10px 14px;
+          border-radius: 10px;
+          border: 1px solid #EADBC8;
+          background: #F7EFE5;
           font-size: 13px;
-          font-weight: 700;
-          color: var(--deep-purple);
+          font-weight: 600;
+          color: #064B35;
           cursor: pointer;
           white-space: nowrap;
         }
 
-        .cat-chip-row {
+        .gg-cat-chips {
           display: flex;
           gap: 8px;
           flex-wrap: wrap;
-          align-items: center;
         }
 
-        .cat-chip {
-          padding: 8px 15px;
+        .gg-cat-chip {
+          padding: 7px 14px;
           border-radius: 999px;
-          border: 1px solid var(--border);
-          background: #ffffff;
-          color: var(--text-muted);
+          border: 1px solid #EADBC8;
+          background: #FFF8F1;
+          color: #525252;
           font-size: 12.5px;
-          font-weight: 700;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.2s ease;
+          transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
         }
 
-        .cat-chip:hover {
-          border-color: var(--indigo);
-          color: var(--indigo);
+        .gg-cat-chip:hover {
+          border-color: #C99A45;
+          color: #064B35;
         }
 
-        .cat-chip.active {
-          background: linear-gradient(135deg, #1e1b4b, #4f46e5);
-          color: #ffffff;
-          border-color: transparent;
-          box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
+        .gg-cat-chip.active {
+          background: #064B35;
+          border-color: #064B35;
+          color: #FFF8F1;
         }
 
-        .catalog-grid {
+        .gg-catalog-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
           gap: 20px;
         }
 
-        .catalog-empty {
-          text-align: center;
-          padding: 60px 20px;
-          background: #ffffff;
+        .gg-catalog-empty {
+          background: #FFFFFF;
+          border: 1px dashed #EADBC8;
           border-radius: 20px;
-          border: 1px dashed var(--border);
+          padding: 56px 24px;
+          text-align: center;
         }
 
-        @media (max-width: 1100px) {
-          .catalog-top-row {
+        @media (max-width: 1120px) {
+          .gg-catalog-grid {
+            grid-template-columns: repeat(3, 1fr);
+          }
+          .gg-catalog-top {
             grid-template-columns: 1fr 1fr;
           }
-          .catalog-grid {
+        }
+
+        @media (max-width: 780px) {
+          .gg-catalog-grid {
             grid-template-columns: repeat(2, 1fr);
           }
         }
 
-        @media (max-width: 600px) {
-          .catalog-top-row,
-          .catalog-grid {
+        @media (max-width: 540px) {
+          .gg-catalog-grid,
+          .gg-catalog-top {
             grid-template-columns: 1fr;
           }
         }
       `}</style>
 
-      <section className="catalog-banner">
+      <section className="gg-catalog-banner">
         <div>
-          <span
-            className="pill-badge"
-            style={{ background: "rgba(249,115,22,0.25)", color: "#fed7aa", marginBottom: 10 }}
-          >
-            Curated B2B Marketplace
+          <span className="pill-badge" style={{ marginBottom: 10 }}>
+            GoldenGifts Curated House
           </span>
-          <h1>Explore Sustainable Gifts & Lifestyle</h1>
+          <h1>Collections &amp; Fine Gifts</h1>
           <p>
-            Browse verified in-stock products with transparent bulk discounts, wishlist
-            saving, and instant cart-to-quotation checkout.
+            Explore thoughtful gifts starting from ₹100 through executive keepsakes — complete with
+            transparent bulk savings and custom luxury wrapping.
           </p>
         </div>
         <div style={{ textAlign: "right" }}>
-          <strong style={{ fontSize: 28, fontFamily: "var(--font-display)" }}>
+          <strong style={{ fontSize: 32, fontFamily: "var(--font-display)", color: "#064B35" }}>
             {filteredProducts.length}
           </strong>
-          <div style={{ fontSize: 12.5, color: "#cbd5e1" }}>Products Matching Filters</div>
+          <div style={{ fontSize: 12.5, color: "#6e6a63" }}>Selections Available</div>
         </div>
       </section>
 
-      <section className="catalog-controls">
-        <div className="catalog-top-row">
+      <section id="categories" className="gg-catalog-controls">
+        <div className="gg-catalog-top">
           <input
-            className="catalog-input"
-            placeholder="Search bamboo tech, drinkware, wellness, materials..."
+            className="gg-catalog-input"
+            placeholder="Search watches, floral hampers, teen gifts, deskware..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
 
           <select
-            className="catalog-select"
+            className="gg-catalog-select"
             value={priceRange}
             onChange={(e) => setPriceRange(e.target.value)}
           >
             <option value="ALL">All Price Ranges</option>
-            <option value="UNDER_500">Under ₹500</option>
+            <option value="UNDER_500">₹100 – ₹500</option>
             <option value="500_1000">₹500 – ₹1,000</option>
             <option value="OVER_1000">Above ₹1,000</option>
           </select>
 
           <select
-            className="catalog-select"
+            className="gg-catalog-select"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
           >
             <option value="featured">Sort: Featured</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
-            <option value="sustainability">Highest Eco Score</option>
+            <option value="sustainability">Highest Craft Score</option>
           </select>
 
-          <label className="eco-toggle">
+          <label className="gg-eco-toggle">
             <input
               type="checkbox"
               checked={ecoOnly}
               onChange={(e) => setEcoOnly(e.target.checked)}
             />
-            Eco Certified Only
+            Artisan Eco Only
           </label>
         </div>
 
-        <div className="cat-chip-row">
+        <div className="gg-cat-chips">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
-              className={`cat-chip ${selectedCategory === cat ? "active" : ""}`}
+              className={`gg-cat-chip ${selectedCategory === cat ? "active" : ""}`}
               onClick={() => setSelectedCategory(cat)}
             >
-              {cat === "ALL" ? "All Categories" : cat}
+              {cat === "ALL" ? "All Collections" : cat}
             </button>
           ))}
         </div>
@@ -300,16 +303,16 @@ export default function Products() {
       {error && <div className="alert-banner alert-error">{error}</div>}
 
       {loading ? (
-        <div className="catalog-grid">
+        <div className="gg-catalog-grid">
           {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
             <div key={n} className="skeleton" style={{ height: 350 }} />
           ))}
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="catalog-empty">
-          <h3 style={{ fontSize: 22, marginBottom: 8 }}>No matching products found</h3>
-          <p style={{ color: "var(--text-subtle)", marginBottom: 18 }}>
-            Try clearing your search keyword or switching category filters.
+        <div className="gg-catalog-empty">
+          <h3 style={{ fontSize: 22, color: "#064B35", marginBottom: 8 }}>No matching gifts found</h3>
+          <p style={{ color: "#6e6a63", marginBottom: 18 }}>
+            Clear your search keyword or switch collection filters to explore more items.
           </p>
           <button
             type="button"
@@ -325,7 +328,7 @@ export default function Products() {
           </button>
         </div>
       ) : (
-        <div className="catalog-grid">
+        <div className="gg-catalog-grid">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

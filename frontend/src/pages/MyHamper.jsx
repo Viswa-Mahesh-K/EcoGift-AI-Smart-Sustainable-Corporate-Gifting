@@ -69,9 +69,10 @@ export default function MyHamper() {
         }
 
         .mh-card {
-          background: #151C2B; color: #F5F3FF;
-          border: 1px solid var(--border);
-          border-radius: 22px;
+          background: #FFFFFF;
+          color: #252525;
+          border: 1px solid #EADBC8;
+          border-radius: 20px;
           padding: 24px;
           box-shadow: var(--shadow-sm);
           display: flex;
@@ -127,11 +128,12 @@ export default function MyHamper() {
       ) : hampers.length === 0 ? (
         <div
           style={{
-            background: "#151C2B", color: "#F5F3FF",
-            borderRadius: 22,
+            background: "#FFFFFF",
+            color: "#252525",
+            borderRadius: 20,
             padding: 54,
             textAlign: "center",
-            border: "1px dashed var(--border)"
+            border: "1px dashed #EADBC8"
           }}
         >
           <h3 style={{ fontSize: 22, marginBottom: 8 }}>No custom hampers saved yet</h3>
@@ -151,8 +153,9 @@ export default function MyHamper() {
                 <span
                   className="pill-badge"
                   style={{
-                    background: hamper.status === "QUOTED" ? "#dbeafe" : "#ede9fe",
-                    color: hamper.status === "QUOTED" ? "#1d4ed8" : "#4f46e5"
+                    background: hamper.status === "QUOTED" ? "#F7EFE5" : "#E8F3EE",
+                    color: hamper.status === "QUOTED" ? "#C99A45" : "#064B35",
+                    borderColor: "#EADBC8"
                   }}
                 >
                   {hamper.status || "SAVED"}

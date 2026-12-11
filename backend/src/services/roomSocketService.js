@@ -1,4 +1,5 @@
 import { WebSocketServer } from "ws";
+import { isOriginAllowed } from "../config/cors.js";
 
 const roomClients = new Map(); // roomCode -> Set<WebSocket>
 
@@ -7,7 +8,13 @@ let wss = null;
 export const attachRoomWebSocketServer = (httpServer) => {
   if (wss) return wss;
 
-  wss = new WebSocketServer({ server: httpServer, path: "/ws/rooms" });
+  wss = new WebSocketServer({
+    server: httpServer,
+    path: "/ws/rooms",
+    verifyClient: (info, done) => {
+      done(isOriginAllowed(info?.origin));
+    }
+  });
 
   wss.on("connection", (ws, req) => {
     const reqUrl = new URL(req.url || "/ws/rooms", "http://localhost");
