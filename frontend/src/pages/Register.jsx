@@ -98,7 +98,7 @@ export default function Register() {
         <div className="reg-visual">
           <div>
             <span className="pill-badge" style={{ background: "rgba(255,248,241,0.1)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 14 }}>
-              Client Atelier Onboarding
+              Buyer Sign Up
             </span>
             <h2 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 10 }}>
               Launch Your Bespoke Gifting Account

@@ -112,7 +112,7 @@ export default function SellerRegister() {
               className="pill-badge"
               style={{ background: "rgba(255,248,241,0.1)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 14 }}
             >
-              Partner Atelier Onboarding
+              Partner Sign Up
             </span>
             <h2 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 12 }}>
               Showcase Fine Gifts to Discerning Buyers

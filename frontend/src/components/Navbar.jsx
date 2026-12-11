@@ -658,7 +658,7 @@ export default function Navbar() {
                   Sign In
                 </Link>
                 <Link to="/register" className="gg-primary-cta" onClick={closeAllMenus}>
-                  Join Atelier
+                  Sign Up
                 </Link>
               </>
             )}
