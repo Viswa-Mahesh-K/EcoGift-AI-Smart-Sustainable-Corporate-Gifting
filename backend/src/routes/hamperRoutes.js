@@ -10,12 +10,13 @@ import {
   updateHamper
 } from "../controllers/hamperController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
+import { authorizeRoles } from "../middleware/roleMiddleware.js";
 import { validateRequest } from "../middleware/validateMiddleware.js";
 
 const router = Router();
 
-// All hamper routes require authentication
-router.use(authenticate);
+// Buyer-only hamper management
+router.use(authenticate, authorizeRoles("BUYER"));
 
 const idParamValidation = [
   param("id").isMongoId().withMessage("Invalid hamper ID format.")

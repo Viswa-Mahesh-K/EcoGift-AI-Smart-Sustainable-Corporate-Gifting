@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import mongoose from "mongoose";
 import {
   getRazorpayClient,
@@ -311,6 +312,50 @@ export const verifyAndRecordRazorpayPayment = async ({
   } finally {
     await session.endSession();
   }
+};
+
+export const isSandboxAllowed = () => {
+  return !isRazorpayConfigured() || process.env.ALLOW_SANDBOX_PAYMENT === "true";
+};
+
+/**
+ * Sandbox/Test Mode payment completion when Razorpay gateway credentials are not yet configured.
+ * Explicitly records gateway="SANDBOX" and clearly marks the record as a test-mode transaction.
+ */
+export const completeSandboxOrderPayment = async ({
+  orderId,
+  method = "SANDBOX_TEST",
+  user
+}) => {
+  if (!isSandboxAllowed()) {
+    throw new AppError("Sandbox payment is disabled when live Razorpay gateway is enforced.", 403);
+  }
+
+  const testSecret = "sandbox_internal_hmac_secret";
+  const sandboxOrderId = `sandbox_order_${crypto.randomBytes(6).toString("hex")}`;
+  const sandboxPaymentId = `sandbox_pay_${crypto.randomBytes(6).toString("hex")}`;
+  const sandboxSig = crypto
+    .createHmac("sha256", testSecret)
+    .update(`${sandboxOrderId}|${sandboxPaymentId}`)
+    .digest("hex");
+
+  const verified = await verifyAndRecordRazorpayPayment({
+    orderId,
+    razorpayOrderId: sandboxOrderId,
+    razorpayPaymentId: sandboxPaymentId,
+    razorpaySignature: sandboxSig,
+    method,
+    user,
+    secretOverride: testSecret
+  });
+
+  await Payment.findByIdAndUpdate(verified.payment.id, {
+    $set: { gateway: "SANDBOX" }
+  });
+  verified.payment.gateway = "SANDBOX";
+  verified.sandbox = true;
+
+  return verified;
 };
 
 /**

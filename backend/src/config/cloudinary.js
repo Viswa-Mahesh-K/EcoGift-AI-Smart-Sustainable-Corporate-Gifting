@@ -1,14 +1,18 @@
+import crypto from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { v2 as cloudinary } from "cloudinary";
 import multer from "multer";
 import { AppError } from "../middleware/errorMiddleware.js";
 
-const ALLOWED_IMAGE_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif"
-]);
+const MIME_EXTENSION_MAP = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif"
+};
+const ALLOWED_IMAGE_MIME_TYPES = new Set(Object.keys(MIME_EXTENSION_MAP));
 
 /**
  * Check whether Cloudinary credentials are configured in environment variables.
@@ -50,14 +54,27 @@ export const uploadMultipleImages = imageUploadMulter.fields([
 ]);
 
 /**
- * Upload an in-memory image buffer to Cloudinary and return secure URL + publicId.
+ * Upload an in-memory image buffer to Cloudinary when configured, or fall back to validated
+ * local disk storage under backend/uploads/ so uploads remain functional in dev/offline environments.
  */
-export const uploadImageBuffer = (buffer, folder = "corporate-gifting/products") => {
+export const uploadImageBuffer = async (
+  buffer,
+  folder = "corporate-gifting/products",
+  mimetype = "image/png"
+) => {
   if (!isCloudinaryConfigured()) {
-    throw new AppError(
-      "Cloudinary is not configured. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in backend/.env.",
-      503
-    );
+    const safeSubdir = String(folder).replace(/[^a-zA-Z0-9/_-]/g, "").replace(/\.\./g, "") || "general";
+    const ext = MIME_EXTENSION_MAP[mimetype] || ".png";
+    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}${ext}`;
+    const uploadsRoot = path.resolve(process.cwd(), "uploads", safeSubdir);
+    await fs.mkdir(uploadsRoot, { recursive: true });
+    await fs.writeFile(path.join(uploadsRoot, fileName), buffer);
+
+    return {
+      imageUrl: `/uploads/${safeSubdir}/${fileName}`,
+      publicId: `local:${safeSubdir}/${fileName}`,
+      storage: "LOCAL_FALLBACK"
+    };
   }
 
   configureCloudinary();
@@ -74,7 +91,8 @@ export const uploadImageBuffer = (buffer, folder = "corporate-gifting/products")
         }
         return resolve({
           imageUrl: result.secure_url,
-          publicId: result.public_id
+          publicId: result.public_id,
+          storage: "CLOUDINARY"
         });
       }
     );

@@ -1,0 +1,265 @@
+import { useEffect, useState } from "react";
+import { useStore } from "../context/storeContextValue";
+import orderService from "../services/orderService";
+import AdminLayout from "./AdminLayout";
+
+const STATUS_OPTIONS = [
+  "PENDING",
+  "APPROVED",
+  "CONFIRMED",
+  "PROCESSING",
+  "SHIPPED",
+  "DELIVERED",
+  "CANCELLED"
+];
+
+export default function ManageOrders() {
+  const { showToast } = useStore();
+  const [orders, setOrders] = useState([]);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("ALL");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    orderService
+      .getAllOrders()
+      .then((data) => {
+        if (!active) return;
+        setOrders(Array.isArray(data) ? data : data.content || []);
+      })
+      .catch(() => {
+        if (!active) return;
+        setError("Unable to load orders. Check admin authentication.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateStatus = async (id, status) => {
+    setUpdatingId(id);
+    setError("");
+    try {
+      await orderService.updateOrderStatus(id, status);
+      setOrders((prev) =>
+        prev.map((order) => (order.id === id ? { ...order, status } : order))
+      );
+      setSelectedOrder((prev) => (prev?.id === id ? { ...prev, status } : prev));
+      showToast(`Order updated to ${status}`, "success");
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to update order status.");
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch =
+      String(order.id).toLowerCase().includes(search.toLowerCase()) ||
+      String(order.orderNumber || "").toLowerCase().includes(search.toLowerCase()) ||
+      String(order.customerName || "").toLowerCase().includes(search.toLowerCase());
+
+    const matchesFilter = filter === "ALL" || order.status === filter;
+    return matchesSearch && matchesFilter;
+  });
+
+  return (
+    <AdminLayout
+      title="Manage Orders"
+      subtitle="Review bulk corporate orders and progress fulfillment statuses."
+    >
+      <style>{`
+        .mo-controls {
+          display: flex;
+          gap: 12px;
+          flex-wrap: wrap;
+          margin-bottom: 18px;
+        }
+        .mo-input {
+          padding: 11px 14px;
+          border-radius: 12px;
+          border: 1.5px solid var(--border);
+          background: #ffffff;
+          font-size: 14px;
+        }
+        .mo-table-card {
+          background: #ffffff;
+          border: 1px solid var(--border);
+          border-radius: 22px;
+          padding: 18px;
+          box-shadow: var(--shadow-sm);
+          overflow-x: auto;
+        }
+        .mo-table {
+          width: 100%;
+          border-collapse: collapse;
+          min-width: 680px;
+        }
+        .mo-table th {
+          text-align: left;
+          padding: 12px;
+          font-size: 11.5px;
+          text-transform: uppercase;
+          color: var(--text-subtle);
+          border-bottom: 1px solid var(--border);
+        }
+        .mo-table td {
+          padding: 13px 12px;
+          border-bottom: 1px solid #f1f5f9;
+          font-size: 13.5px;
+        }
+        .mo-modal-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(15, 23, 42, 0.58);
+          backdrop-filter: blur(4px);
+          z-index: 2000;
+          display: grid;
+          place-items: center;
+          padding: 20px;
+        }
+        .mo-modal {
+          background: #ffffff;
+          border-radius: 24px;
+          max-width: 500px;
+          width: 100%;
+          padding: 28px;
+          box-shadow: var(--shadow-lg);
+        }
+      `}</style>
+
+      {error && <div className="alert-banner alert-error">{error}</div>}
+
+      <div className="mo-controls">
+        <input
+          className="mo-input"
+          style={{ flex: 1, minWidth: 240 }}
+          placeholder="Search by order number, ID, or customer..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select
+          className="mo-input"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
+          <option value="ALL">All Statuses</option>
+          {STATUS_OPTIONS.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
+        </select>
+      </div>
+
+      <section className="mo-table-card">
+        {loading ? (
+          <div className="skeleton" style={{ height: 220 }} />
+        ) : filteredOrders.length === 0 ? (
+          <p style={{ padding: 24, textAlign: "center", color: "var(--text-subtle)" }}>
+            No orders found.
+          </p>
+        ) : (
+          <table className="mo-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Quantity</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredOrders.map((order) => (
+                <tr key={order.id}>
+                  <td><strong>{order.orderNumber || `#${order.id}`}</strong></td>
+                  <td>{order.customerName || "Customer"}</td>
+                  <td>{order.quantity || "—"}</td>
+                  <td><strong>₹{Number(order.totalAmount || 0).toLocaleString("en-IN")}</strong></td>
+                  <td>
+                    <span className="pill-badge" style={{ background: "var(--lavender)", color: "var(--indigo)" }}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="btn btn-outline"
+                      style={{ padding: "7px 12px", fontSize: 12 }}
+                      onClick={() => setSelectedOrder(order)}
+                    >
+                      Manage
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
+      {selectedOrder && (
+        <div className="mo-modal-overlay" onClick={() => setSelectedOrder(null)}>
+          <div className="mo-modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ fontSize: 22 }}>
+                {selectedOrder.orderNumber || `Order #${selectedOrder.id}`}
+              </h2>
+              <button
+                type="button"
+                className="btn btn-outline"
+                style={{ padding: "6px 12px" }}
+                onClick={() => setSelectedOrder(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div style={{ display: "grid", gap: 10, fontSize: 14, marginBottom: 20 }}>
+              <div><strong>Customer:</strong> {selectedOrder.customerName || "Customer"}</div>
+              <div><strong>Units:</strong> {selectedOrder.quantity || "—"}</div>
+              <div><strong>Amount:</strong> ₹{Number(selectedOrder.totalAmount || 0).toLocaleString("en-IN")}</div>
+              <div><strong>Address:</strong> {selectedOrder.deliveryAddress || "N/A"}</div>
+              {selectedOrder.giftCustomizationSnapshot && (
+                <div style={{ padding: 12, borderRadius: 10, background: "#f5f3ff", border: "1px solid #ddd6fe", fontSize: 13 }}>
+                  <strong style={{ color: "#4f46e5", display: "block", marginBottom: 4 }}>
+                    🎁 Support View: Personalized Gift Wrap ({selectedOrder.giftCustomizationSnapshot.wrapStyle} · {selectedOrder.giftCustomizationSnapshot.boxSize})
+                  </strong>
+                  <div>
+                    To: <strong>{selectedOrder.giftCustomizationSnapshot.recipientName || "—"}</strong> · From:{" "}
+                    <strong>{selectedOrder.giftCustomizationSnapshot.senderName || "—"}</strong> · Occasion:{" "}
+                    {selectedOrder.giftCustomizationSnapshot.occasion || "Custom"}
+                  </div>
+                  <div>Card: “{selectedOrder.giftCustomizationSnapshot.greetingMessage || "—"}”</div>
+                  <div>Packaging Fee: ₹{Number(selectedOrder.packagingCharge || 0).toLocaleString("en-IN")}</div>
+                </div>
+              )}
+            </div>
+
+            <label style={{ fontSize: 13, fontWeight: 700, display: "block", marginBottom: 8 }}>
+              Update Fulfillment Status
+            </label>
+            <select
+              className="mo-input"
+              style={{ width: "100%" }}
+              value={selectedOrder.status}
+              disabled={updatingId === selectedOrder.id}
+              onChange={(e) => updateStatus(selectedOrder.id, e.target.value)}
+            >
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
+    </AdminLayout>
+  );
+}

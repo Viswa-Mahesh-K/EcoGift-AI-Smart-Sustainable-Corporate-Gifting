@@ -11,6 +11,10 @@ import {
 } from "../models/index.js";
 import { enrichProductsWithStock } from "./productController.js";
 import { updateOrderStatusByAdmin } from "../services/orderService.js";
+import {
+  buildSellerGrowthAdvisor,
+  generateSellerProductStory
+} from "../services/sellerAiService.js";
 
 const round2 = (value) => Number((Number(value) || 0).toFixed(2));
 
@@ -364,4 +368,30 @@ export const requestSellerPayout = async (req, res) => {
   } finally {
     await session.endSession();
   }
+};
+
+/**
+ * POST /api/seller/ai/story
+ * Feature 11: AI Product Story, Marketing Caption, SEO Keywords & Highlights Generator.
+ */
+export const createSellerAiStory = async (req, res) => {
+  const result = await generateSellerProductStory(req.body);
+  res.status(200).json({
+    success: true,
+    ...result,
+    data: result
+  });
+};
+
+/**
+ * GET /api/seller/growth-advisor
+ * Feature 14: AI Seller Growth Advisor grounded in real Seller MongoDB performance metrics.
+ */
+export const getSellerGrowthAdvisor = async (req, res) => {
+  const report = await buildSellerGrowthAdvisor(req.user._id);
+  res.status(200).json({
+    success: true,
+    ...report,
+    data: report
+  });
 };

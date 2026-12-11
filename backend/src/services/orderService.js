@@ -1,7 +1,17 @@
 import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { AppError } from "../middleware/errorMiddleware.js";
-import { Cart, InventoryMovement, Notification, Order, Product, Quotation } from "../models/index.js";
+import {
+  Cart,
+  GiftCustomization,
+  InventoryMovement,
+  Negotiation,
+  Notification,
+  Order,
+  Product,
+  ProductCustomization,
+  Quotation
+} from "../models/index.js";
 import {
   consumeReservedStock,
   releaseReservedStock,
@@ -131,7 +141,12 @@ export const createDirectOrder = async ({
   items = [],
   deliveryAddress,
   deliveryDate = null,
-  paymentMethod = "RAZORPAY"
+  paymentMethod = "RAZORPAY",
+  isScheduled = false,
+  occasion = "",
+  recipientName = "",
+  giftNote = "",
+  giftCustomizationId = null
 }) => {
   if (!Array.isArray(items) || !items.length) {
     throw new AppError("At least one product item is required to checkout.", 400);
@@ -142,8 +157,10 @@ export const createDirectOrder = async ({
     let createdOrder;
 
     await session.withTransaction(async () => {
-      // Consolidate duplicate product IDs
+      // Consolidate duplicate product IDs unless attached to distinct customizations
       const qtyMap = new Map();
+      const customIdByProduct = new Map();
+      const negIdByProduct = new Map();
       for (const entry of items) {
         const pid = String(entry.productId || entry.id || "").trim();
         const qty = parseInt(entry.quantity, 10);
@@ -154,6 +171,12 @@ export const createDirectOrder = async ({
           throw new AppError("Item quantity must be at least 1.", 400);
         }
         qtyMap.set(pid, (qtyMap.get(pid) || 0) + qty);
+        if (entry.customizationId && mongoose.Types.ObjectId.isValid(String(entry.customizationId))) {
+          customIdByProduct.set(pid, String(entry.customizationId));
+        }
+        if (entry.negotiationId && mongoose.Types.ObjectId.isValid(String(entry.negotiationId))) {
+          negIdByProduct.set(pid, String(entry.negotiationId));
+        }
       }
 
       const productIds = Array.from(qtyMap.keys());
@@ -167,22 +190,88 @@ export const createDirectOrder = async ({
         throw new AppError("One or more products are unavailable or unapproved.", 400);
       }
 
+      const custIds = Array.from(customIdByProduct.values());
+      const customDocs = custIds.length
+        ? await ProductCustomization.find({ _id: { $in: custIds }, userId: user._id }).session(session)
+        : [];
+      const custMap = new Map(customDocs.map((c) => [String(c._id), c]));
+
+      const negIds = Array.from(negIdByProduct.values());
+      const negDocs = negIds.length
+        ? await Negotiation.find({ _id: { $in: negIds }, buyerId: user._id, status: "ACCEPTED" }).session(session)
+        : [];
+      const negMap = new Map(negDocs.map((n) => [String(n._id), n]));
+      const convertedNegIds = [];
+
       const productMap = new Map(products.map((p) => [String(p._id), p]));
       const orderItems = productIds.map((pid) => {
         const prod = productMap.get(pid);
         const quantity = qtyMap.get(pid);
-        const unitPrice = Number(prod.price);
+        const nid = negIdByProduct.get(pid);
+        const neg = nid ? negMap.get(nid) : null;
+        let baseUnit = Number(prod.effectivePrice ?? prod.price);
+        if (neg && String(neg.productId) === pid && neg.finalAgreedPrice > 0) {
+          baseUnit = Number(neg.finalAgreedPrice);
+          convertedNegIds.push(neg._id);
+        }
+        const cid = customIdByProduct.get(pid);
+        const cust = cid ? custMap.get(cid) : null;
+        const unitPrice = cust ? Number((baseUnit + Number(cust.customizationCharge || 0)).toFixed(2)) : baseUnit;
         return {
           productId: prod._id,
           sellerId: prod.sellerId || null,
           productName: prod.name,
           quantity,
           unitPrice,
-          totalPrice: Number((unitPrice * quantity).toFixed(2))
+          totalPrice: Number((unitPrice * quantity).toFixed(2)),
+          customizationId: cust ? cust._id : null,
+          customizationSummary: cust
+            ? `${cust.colorHex}${cust.customName ? ` · Name: ${cust.customName}` : ""}${cust.customText ? ` · Note: ${cust.customText}` : ""}`
+            : "",
+          customImageUrl: cust?.uploadedImageUrl || ""
         };
       });
 
       const pricing = calculateQuotationPricing(orderItems);
+
+      let resolvedGiftCust = null;
+      let packagingCharge = 0;
+      let giftCustomizationSnapshot = null;
+
+      if (giftCustomizationId) {
+        if (!mongoose.Types.ObjectId.isValid(String(giftCustomizationId))) {
+          throw new AppError("Invalid giftCustomizationId format.", 400);
+        }
+        resolvedGiftCust = await GiftCustomization.findById(giftCustomizationId).session(session);
+        if (!resolvedGiftCust) {
+          throw new AppError("Gift customization record not found.", 404);
+        }
+        if (String(resolvedGiftCust.buyerId) !== String(user._id)) {
+          throw new AppError("Access denied. You cannot attach another buyer's gift customization.", 403);
+        }
+        packagingCharge = Number(resolvedGiftCust.packagingCharge) || 0;
+        giftCustomizationSnapshot = {
+          id: String(resolvedGiftCust._id),
+          boxColor: resolvedGiftCust.boxColor,
+          ribbonColor: resolvedGiftCust.ribbonColor,
+          wrapStyle: resolvedGiftCust.wrapStyle,
+          boxSize: resolvedGiftCust.boxSize,
+          occasion: resolvedGiftCust.occasion,
+          recipientName: resolvedGiftCust.recipientName,
+          senderName: resolvedGiftCust.senderName,
+          greetingTitle: resolvedGiftCust.greetingTitle,
+          greetingMessage: resolvedGiftCust.greetingMessage,
+          cardStyle: resolvedGiftCust.cardStyle,
+          fontStyle: resolvedGiftCust.fontStyle,
+          decorations: resolvedGiftCust.decorations || [],
+          surpriseReveal: resolvedGiftCust.surpriseReveal || {},
+          packagingCharge,
+          shareToken: resolvedGiftCust.shareToken,
+          customizedAt: resolvedGiftCust.createdAt
+        };
+      }
+
+      const finalTotalAmount = Number((pricing.grandTotal + packagingCharge).toFixed(2));
 
       const [order] = await Order.create(
         [
@@ -193,11 +282,18 @@ export const createDirectOrder = async ({
             customerName: user.name,
             deliveryAddress: String(deliveryAddress).trim(),
             deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
+            isScheduled: Boolean(isScheduled),
+            occasion: String(occasion || resolvedGiftCust?.occasion || "").trim(),
+            recipientName: String(recipientName || resolvedGiftCust?.recipientName || "").trim(),
+            giftNote: String(giftNote || resolvedGiftCust?.greetingMessage || "").trim(),
             items: orderItems,
             subtotal: pricing.subtotal,
             discount: pricing.discount,
             taxAmount: pricing.taxAmount,
-            totalAmount: pricing.grandTotal,
+            packagingCharge,
+            giftCustomizationId: resolvedGiftCust ? resolvedGiftCust._id : null,
+            giftCustomizationSnapshot,
+            totalAmount: finalTotalAmount,
             paymentStatus: "PENDING",
             paymentMethod: String(paymentMethod || "RAZORPAY").toUpperCase(),
             status: "PENDING"
@@ -206,11 +302,24 @@ export const createDirectOrder = async ({
         { session }
       );
 
+      if (resolvedGiftCust) {
+        resolvedGiftCust.orderId = order._id;
+        await resolvedGiftCust.save({ session });
+      }
+
       await reserveStockForOrder({
         items: orderItems,
         orderId: order._id,
         session
       });
+
+      if (convertedNegIds.length) {
+        await Negotiation.updateMany(
+          { _id: { $in: convertedNegIds } },
+          { $set: { status: "CONVERTED" } },
+          { session }
+        );
+      }
 
       await Cart.findOneAndUpdate(
         { userId: user._id },

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { body } from "express-validator";
 import {
+  completeSandboxPayment,
   createRazorpayOrder,
   getMyPayments,
   getPaymentGatewayConfig,
@@ -45,6 +46,13 @@ router.post(
   ],
   validateRequest,
   markRazorpayPaymentFailed
+);
+
+router.post(
+  "/sandbox/complete",
+  [body("orderId").notEmpty().isMongoId().withMessage("Valid orderId is required.")],
+  validateRequest,
+  completeSandboxPayment
 );
 
 export default router;

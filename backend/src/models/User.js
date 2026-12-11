@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { createSchemaOptions } from "./schemaOptions.js";
 
 export const USER_ROLES = ["BUYER", "SELLER", "ADMIN", "CUSTOMER"];
+export const SELLER_APPROVAL_STATUSES = ["NOT_APPLICABLE", "PENDING", "APPROVED", "REJECTED"];
 
 const payoutDetailsSchema = new mongoose.Schema(
   {
@@ -76,6 +77,23 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
       index: true
+    },
+    sellerStatus: {
+      type: String,
+      enum: SELLER_APPROVAL_STATUSES,
+      default: "APPROVED",
+      uppercase: true,
+      index: true
+    },
+    sellerRejectionReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: ""
+    },
+    sellerApprovedAt: {
+      type: Date,
+      default: null
     },
     payoutDetails: {
       type: payoutDetailsSchema,

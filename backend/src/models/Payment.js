@@ -25,7 +25,7 @@ const paymentSchema = new mongoose.Schema(
     },
     gateway: {
       type: String,
-      enum: ["RAZORPAY"],
+      enum: ["RAZORPAY", "SANDBOX"],
       default: "RAZORPAY"
     },
     razorpayOrderId: {

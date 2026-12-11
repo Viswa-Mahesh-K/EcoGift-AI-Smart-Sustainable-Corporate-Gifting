@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { AppError } from "../middleware/errorMiddleware.js";
+import { isGeminiConfigured } from "../config/gemini.js";
 import {
   Notification,
   Order,
@@ -8,6 +9,7 @@ import {
   PlatformConfig,
   Product,
   Quotation,
+  RecommendationHistory,
   SellerEarning,
   User
 } from "../models/index.js";
@@ -400,6 +402,16 @@ export const approveSellerProduct = async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) {
     throw new AppError("Product not found.", 404);
+  }
+
+  if (product.sellerId) {
+    const seller = await User.findById(product.sellerId);
+    if (seller && seller.sellerStatus && seller.sellerStatus !== "APPROVED") {
+      throw new AppError(
+        `Seller "${seller.businessName || seller.name}" must be approved before publishing their products (current status: ${seller.sellerStatus}).`,
+        400
+      );
+    }
   }
 
   product.approvalStatus = "APPROVED";
@@ -823,5 +835,113 @@ export const updatePlatformSettings = async (req, res) => {
     message: "Platform commission settings updated.",
     settings: config.toJSON(),
     data: config.toJSON()
+  });
+};
+
+/* ---------------- SELLER REGISTRATION APPROVAL ---------------- */
+
+export const getSellerApplications = async (req, res) => {
+  const filter = { role: "SELLER" };
+  if (req.query.sellerStatus) {
+    filter.sellerStatus = String(req.query.sellerStatus).toUpperCase();
+  }
+
+  const sellers = await User.find(filter).sort({ createdAt: -1 });
+  const mapped = sellers.map((s) => s.toJSON());
+
+  res.status(200).json({
+    success: true,
+    sellers: mapped,
+    content: mapped,
+    data: { sellers: mapped }
+  });
+};
+
+export const approveSellerApplication = async (req, res) => {
+  const seller = await User.findOne({ _id: req.params.id, role: "SELLER" });
+  if (!seller) {
+    throw new AppError("Seller account not found.", 404);
+  }
+
+  seller.sellerStatus = "APPROVED";
+  seller.sellerRejectionReason = "";
+  seller.sellerApprovedAt = new Date();
+  seller.isActive = true;
+  await seller.save();
+
+  await Notification.create({
+    userId: seller._id,
+    title: "Seller Application Approved",
+    message: "Your seller store has been approved by Admin. Submitted products can now be published.",
+    type: "SYSTEM",
+    relatedId: String(seller._id)
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Seller application approved.",
+    seller: seller.toJSON(),
+    data: seller.toJSON()
+  });
+};
+
+export const rejectSellerApplication = async (req, res) => {
+  const reason = String(req.body.reason || req.body.sellerRejectionReason || "").trim() || "Incomplete seller verification details.";
+  const seller = await User.findOne({ _id: req.params.id, role: "SELLER" });
+  if (!seller) {
+    throw new AppError("Seller account not found.", 404);
+  }
+
+  seller.sellerStatus = "REJECTED";
+  seller.sellerRejectionReason = reason;
+  await seller.save();
+
+  await Notification.create({
+    userId: seller._id,
+    title: "Seller Application Rejected",
+    message: `Your seller registration requires attention: ${reason}`,
+    type: "SYSTEM",
+    relatedId: String(seller._id)
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Seller application rejected.",
+    seller: seller.toJSON(),
+    data: seller.toJSON()
+  });
+};
+
+/* ---------------- AI ACTIVITY MONITORING ---------------- */
+
+export const getAdminAiActivity = async (_req, res) => {
+  const [totalRecommendations, recentLogs] = await Promise.all([
+    RecommendationHistory.countDocuments(),
+    RecommendationHistory.find()
+      .populate("userId", "name email role")
+      .sort({ createdAt: -1 })
+      .limit(25)
+  ]);
+
+  const logs = recentLogs.map((row) => row.toJSON());
+  const providerCounts = logs.reduce((acc, item) => {
+    const src = item.source || "FALLBACK";
+    acc[src] = (acc[src] || 0) + 1;
+    return acc;
+  }, {});
+
+  res.status(200).json({
+    success: true,
+    geminiConfigured: isGeminiConfigured(),
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+    totalRecommendations,
+    providerCounts,
+    logs,
+    data: {
+      geminiConfigured: isGeminiConfigured(),
+      totalRecommendations,
+      providerCounts,
+      logs
+    }
   });
 };

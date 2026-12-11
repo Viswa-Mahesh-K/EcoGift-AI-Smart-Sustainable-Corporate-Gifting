@@ -68,6 +68,7 @@ export const register = async (req, res) => {
     companyId: company ? company._id : null,
     companyName: company ? company.companyName : companyName.trim(),
     phone: phone.trim(),
+    sellerStatus: "NOT_APPLICABLE",
     isActive: true
   });
 
@@ -119,6 +120,7 @@ export const registerSeller = async (req, res) => {
     companyName: storeName,
     gstin: gstin.trim().toUpperCase(),
     phone: phone.trim(),
+    sellerStatus: "PENDING",
     isActive: true,
     payoutDetails: {
       accountHolderName: (payoutDetails.accountHolderName || name).trim(),

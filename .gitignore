@@ -36,3 +36,18 @@ dist/
 coverage/
 
 backend/.env
+
+# Dependencies and virtual environments
+**/node_modules/
+**/.venv/
+**/venv/
+
+# Python cache
+**/__pycache__/
+*.pyc
+
+# Environment secrets
+.env
+**/.env
+!.env.example
+!**/.env.example

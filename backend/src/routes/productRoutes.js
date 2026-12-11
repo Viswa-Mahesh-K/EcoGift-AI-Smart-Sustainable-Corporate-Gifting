@@ -2,10 +2,12 @@ import { Router } from "express";
 import { body, param, query } from "express-validator";
 import { uploadMultipleImages } from "../config/cloudinary.js";
 import {
+  checkCartCombinedShipping,
   createProduct,
   deleteProduct,
   getAllProducts,
   getProductById,
+  getProductSustainability,
   resubmitProduct,
   searchProducts,
   updateProduct,
@@ -94,9 +96,11 @@ const updateProductValidation = [
     .withMessage("Sustainability score must be between 0 and 100.")
 ];
 
-// Public catalog endpoints (keep /search before /:id)
+// Public catalog endpoints (keep /search & /sustainability before /:id)
 router.get("/", listProductsValidation, validateRequest, getAllProducts);
 router.get("/search", listProductsValidation, validateRequest, searchProducts);
+router.post("/sustainability/cart-check", checkCartCombinedShipping);
+router.get("/:id/sustainability", productIdValidation, validateRequest, getProductSustainability);
 router.get("/:id", productIdValidation, validateRequest, getProductById);
 
 // Admin & Seller product & image management endpoints
@@ -128,7 +132,7 @@ router.put(
 router.patch(
   "/:id/resubmit",
   authenticate,
-  authorizeRoles("SELLER", "ADMIN"),
+  authorizeRoles("SELLER"),
   productIdValidation,
   validateRequest,
   resubmitProduct

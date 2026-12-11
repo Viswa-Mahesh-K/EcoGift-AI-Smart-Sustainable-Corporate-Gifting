@@ -1,4 +1,11 @@
 import { RecommendationHistory } from "../models/index.js";
+import {
+  calculateGiftEmotionScore,
+  checkProductCompatibility,
+  recommendByMoods,
+  runGiftDetective,
+  runPersonalShopperAssistant
+} from "../services/aiEcosystemService.js";
 import { getAIRecommendations } from "../services/aiService.js";
 
 /**
@@ -79,4 +86,29 @@ export const getRecommendationHistory = async (req, res) => {
     history: items,
     data: items
   });
+};
+
+export const getGiftDetectivePicks = async (req, res) => {
+  const result = await runGiftDetective(req.body, req.user?._id || null);
+  res.status(200).json({ success: true, ...result, data: result });
+};
+
+export const getMoodRecommendations = async (req, res) => {
+  const result = await recommendByMoods(req.body, req.user?._id || null);
+  res.status(200).json({ success: true, ...result, data: result });
+};
+
+export const personalShopperChat = async (req, res) => {
+  const result = await runPersonalShopperAssistant(req.body, req.user?._id || null);
+  res.status(200).json({ success: true, ...result, data: result });
+};
+
+export const getCompatibilityCheck = async (req, res) => {
+  const result = await checkProductCompatibility(req.body);
+  res.status(200).json({ success: true, ...result, data: result });
+};
+
+export const getGiftEmotionScore = async (req, res) => {
+  const result = await calculateGiftEmotionScore(req.body);
+  res.status(200).json({ success: true, ...result, data: result });
 };

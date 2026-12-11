@@ -93,6 +93,65 @@ const productSchema = new mongoose.Schema(
       default: true,
       index: true
     },
+    discountPercentage: {
+      type: Number,
+      min: 0,
+      max: 90,
+      default: 0
+    },
+    offerLabel: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+      default: ""
+    },
+    tags: {
+      type: [String],
+      default: []
+    },
+    moodTags: {
+      type: [String],
+      default: []
+    },
+    story: {
+      type: String,
+      trim: true,
+      maxlength: 3000,
+      default: ""
+    },
+    highlights: {
+      type: [String],
+      default: []
+    },
+    seoKeywords: {
+      type: [String],
+      default: []
+    },
+    compatibilityGroup: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      default: "GENERAL"
+    },
+    customizable: {
+      type: Boolean,
+      default: true
+    },
+    recyclablePackaging: {
+      type: Boolean,
+      default: true
+    },
+    packagingInfo: {
+      type: String,
+      trim: true,
+      maxlength: 300,
+      default: "100% recyclable FSC-certified kraft box with paper cushioning"
+    },
+    minNegotiablePrice: {
+      type: Number,
+      min: 0,
+      default: null
+    },
     approvalStatus: {
       type: String,
       enum: PRODUCT_APPROVAL_STATUSES,
@@ -132,6 +191,11 @@ const productSchema = new mongoose.Schema(
           ? [primaryImage]
           : [];
     ret.ecoFriendly = ret.isEcoFriendly;
+    if (ret.discountPercentage > 0 && ret.price > 0) {
+      ret.effectivePrice = Number((ret.price * (1 - ret.discountPercentage / 100)).toFixed(2));
+    } else {
+      ret.effectivePrice = ret.price;
+    }
   })
 );
 

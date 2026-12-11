@@ -35,6 +35,7 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.6.4",
     "pdfkit": "^0.21.0",
-    "razorpay": "^2.9.8"
+    "razorpay": "^2.9.8",
+    "ws": "^8.23.2"
   }
 }

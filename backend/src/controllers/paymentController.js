@@ -1,7 +1,9 @@
 import { isRazorpayConfigured } from "../config/razorpay.js";
 import { Payment } from "../models/index.js";
 import {
+  completeSandboxOrderPayment,
   createRazorpayOrderForOrder,
+  isSandboxAllowed,
   recordPaymentFailureOrCancellation,
   verifyAndRecordRazorpayPayment
 } from "../services/paymentService.js";
@@ -14,6 +16,7 @@ export const getPaymentGatewayConfig = async (_req, res) => {
   res.status(200).json({
     success: true,
     configured: isRazorpayConfigured(),
+    sandboxAvailable: isSandboxAllowed(),
     keyId: isRazorpayConfigured() ? process.env.RAZORPAY_KEY_ID : "",
     currency: "INR"
   });
@@ -82,6 +85,27 @@ export const markRazorpayPaymentFailed = async (req, res) => {
   res.status(200).json({
     success: true,
     message: `Payment marked as ${result.payment.status}.`,
+    ...result,
+    data: result
+  });
+};
+
+/**
+ * POST /api/payments/sandbox/complete
+ * Complete a test-mode sandbox payment when Razorpay credentials are unavailable.
+ */
+export const completeSandboxPayment = async (req, res) => {
+  const { orderId, method = "SANDBOX_UPI" } = req.body;
+  const result = await completeSandboxOrderPayment({
+    orderId,
+    method,
+    user: req.user
+  });
+
+  res.status(200).json({
+    success: true,
+    sandbox: true,
+    message: "Sandbox test payment verified and order confirmed.",
     ...result,
     data: result
   });

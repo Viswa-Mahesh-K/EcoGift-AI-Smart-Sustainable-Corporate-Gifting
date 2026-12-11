@@ -57,6 +57,7 @@ export const connectDB = async () => {
       .connect(uri, {
         serverSelectionTimeoutMS: 25000,
         connectTimeoutMS: 20000,
+        family: 4,
         ...(!hasDbNameInPath && { dbName: process.env.MONGODB_DB_NAME || "corporate_gifting_db" })
       })
       .finally(() => {

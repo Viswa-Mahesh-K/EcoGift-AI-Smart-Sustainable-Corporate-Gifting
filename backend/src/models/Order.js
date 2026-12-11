@@ -44,6 +44,21 @@ const orderItemSchema = new mongoose.Schema(
       type: Number,
       required: true,
       min: [0, "Total price cannot be negative"]
+    },
+    customizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ProductCustomization",
+      default: null
+    },
+    customizationSummary: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    customImageUrl: {
+      type: String,
+      trim: true,
+      default: ""
     }
   },
   { _id: false }
@@ -83,6 +98,26 @@ const orderSchema = new mongoose.Schema(
       type: Date,
       default: null
     },
+    isScheduled: {
+      type: Boolean,
+      default: false
+    },
+    occasion: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    recipientName: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+    giftNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: ""
+    },
     items: {
       type: [orderItemSchema],
       validate: {
@@ -105,6 +140,20 @@ const orderSchema = new mongoose.Schema(
       min: 0,
       default: 0
     },
+    packagingCharge: {
+      type: Number,
+      min: 0,
+      default: 0
+    },
+    giftCustomizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "GiftCustomization",
+      default: null
+    },
+    giftCustomizationSnapshot: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null
+    },
     totalAmount: {
       type: Number,
       required: true,
@@ -119,7 +168,7 @@ const orderSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["RAZORPAY", "INVOICE"],
+      enum: ["RAZORPAY", "INVOICE", "SANDBOX"],
       default: "RAZORPAY",
       uppercase: true
     },

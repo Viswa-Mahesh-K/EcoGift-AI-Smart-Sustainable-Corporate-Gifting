@@ -113,24 +113,32 @@ const seedDatabase = async () => {
   if (!existingSeller) {
     const hashedPassword = await bcrypt.hash(sellerPassword, 10);
     await User.create({
-      name: "Kavya Sharma",
+      name: "Mahesh V",
       email: "seller@artisangifts.com",
       password: hashedPassword,
       role: "SELLER",
+      sellerStatus: "APPROVED",
       businessName: "Artisan Eco Studio",
       companyName: "Artisan Eco Studio",
       gstin: "29AABCA9876K1Z2",
       phone: "+91-9811223344",
       isActive: true,
       payoutDetails: {
-        accountHolderName: "Artisan Eco Studio",
+        accountHolderName: "Mahesh V",
         upiId: "artisaneco@upi",
         bankName: "HDFC Bank",
         bankAccountLast4: "4821",
         ifscCode: "HDFC0001234"
       }
     });
-    console.log("[SEED] Created seller user: seller@artisangifts.com");
+    console.log("[SEED] Created seller user: Mahesh V (seller@artisangifts.com)");
+  } else if (existingSeller.name !== "Mahesh V") {
+    existingSeller.name = "Mahesh V";
+    if (existingSeller.payoutDetails) {
+      existingSeller.payoutDetails.accountHolderName = "Mahesh V";
+    }
+    await existingSeller.save();
+    console.log("[SEED] Updated demo seller name to: Mahesh V");
   }
 
   // 3. Seed all Categories idempotently
@@ -174,14 +182,25 @@ const seedDatabase = async () => {
       });
       productsCreated += 1;
       createdByCategory[categoryDoc.name] = (createdByCategory[categoryDoc.name] || 0) + 1;
-    } else if (/placehold\.co/i.test(product.imageUrl || "")) {
-      product.imageUrl = item.imageUrl;
-      product.images = [item.imageUrl];
-      product.brand = product.brand || item.brand || "";
-      product.originalPrice = product.originalPrice ?? item.originalPrice ?? null;
-      product.rating = product.rating || item.rating || 4.8;
-      product.reviewCount = product.reviewCount || item.reviewCount || 45;
-      await product.save();
+    } else {
+      let dirty = false;
+      if (/placehold\.co/i.test(product.imageUrl || "")) {
+        product.imageUrl = item.imageUrl;
+        product.images = [item.imageUrl];
+        dirty = true;
+      }
+      if (product.price !== item.price || product.originalPrice !== (item.originalPrice ?? null)) {
+        product.price = item.price;
+        product.originalPrice = item.originalPrice ?? null;
+        dirty = true;
+      }
+      if (!product.brand && item.brand) {
+        product.brand = item.brand;
+        dirty = true;
+      }
+      if (dirty) {
+        await product.save();
+      }
     }
 
     const existingInventory = await Inventory.findOne({ productId: product._id });

@@ -8,19 +8,27 @@ import { verifyRazorpaySignature } from "../src/config/razorpay.js";
 import {
   Cart,
   Company,
+  GiftCustomization,
+  GiftMemory,
   Hamper,
   Inventory,
   InventoryMovement,
+  Negotiation,
   Notification,
   Order,
   Payment,
   Payout,
   Product,
+  ProductCustomization,
   Quotation,
   RecommendationHistory,
+  ReturnRequest,
+  ScheduledGift,
   SellerEarning,
+  ShoppingRoom,
   User
 } from "../src/models/index.js";
+import { runDueScheduledGiftSweep } from "../src/services/schedulerService.js";
 import {
   calculateCommissionBreakdown,
   verifyAndRecordRazorpayPayment
@@ -101,6 +109,13 @@ describe("End-to-End API Integration Tests", () => {
   const createdQuotationIds = [];
   const createdOrderIds = [];
   const createdPayoutIds = [];
+  const createdCustomizationIds = [];
+  const createdNegotiationIds = [];
+  const createdReturnIds = [];
+  const createdRoomIds = [];
+  const createdScheduledIds = [];
+  const createdMemoryIds = [];
+  const createdGiftCustomIds = [];
 
   const api = async (path, opts = {}) => {
     const res = await fetch(`${base}${path}`, {
@@ -127,6 +142,27 @@ describe("End-to-End API Integration Tests", () => {
   after(async () => {
     if (createdPayoutIds.length) {
       await Payout.deleteMany({ _id: { $in: createdPayoutIds } });
+    }
+    if (createdReturnIds.length) {
+      await ReturnRequest.deleteMany({ _id: { $in: createdReturnIds } });
+    }
+    if (createdNegotiationIds.length) {
+      await Negotiation.deleteMany({ _id: { $in: createdNegotiationIds } });
+    }
+    if (createdCustomizationIds.length) {
+      await ProductCustomization.deleteMany({ _id: { $in: createdCustomizationIds } });
+    }
+    if (createdRoomIds.length) {
+      await ShoppingRoom.deleteMany({ _id: { $in: createdRoomIds } });
+    }
+    if (createdScheduledIds.length) {
+      await ScheduledGift.deleteMany({ _id: { $in: createdScheduledIds } });
+    }
+    if (createdMemoryIds.length) {
+      await GiftMemory.deleteMany({ _id: { $in: createdMemoryIds } });
+    }
+    if (createdGiftCustomIds.length) {
+      await GiftCustomization.deleteMany({ _id: { $in: createdGiftCustomIds } });
     }
     if (createdOrderIds.length) {
       await SellerEarning.deleteMany({ orderId: { $in: createdOrderIds } });
@@ -393,6 +429,21 @@ describe("End-to-End API Integration Tests", () => {
     assert.equal(resubmitRes.status, 200);
     assert.equal(resubmitRes.body.product.approvalStatus, "PENDING");
 
+    // Approving product before seller is approved must return 400
+    const prematureApprove = await api(`/admin/products/${tempSellerProductId}/approve`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(prematureApprove.status, 400);
+
+    // Admin approves the Seller registration first
+    const approveSellerRes = await api(`/admin/sellers/${tempSellerId}/approve`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(approveSellerRes.status, 200);
+    assert.equal(approveSellerRes.body.seller.sellerStatus, "APPROVED");
+
     const approveRes = await api(`/admin/products/${tempSellerProductId}/approve`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${adminToken}` }
@@ -487,5 +538,351 @@ describe("End-to-End API Integration Tests", () => {
       body: JSON.stringify({ transferReference: "UTR-DUP-111" })
     });
     assert.equal(dupPay.status, 409);
+  });
+
+  it("supports all 15 ecosystem features: AI Detective/Moods/Shopper/Compatibility/Emotion, Eco, Customizations, Negotiations, Returns, Rooms, Scheduler, Memories, Seller AI & OpenAPI", async () => {
+    // OpenAPI spec
+    const docsRes = await api("/docs.json");
+    assert.equal(docsRes.status, 200);
+    assert.ok(docsRes.body.paths["/api/ai/gift-detective"]);
+
+    // Feature 1, 3, 5, 7, 9, 15
+    const detective = await api("/ai/gift-detective", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ recipient: "Mother", occasion: "Birthday", interests: "tea wellness", budgetMax: 3000 })
+    });
+    assert.equal(detective.status, 200);
+    assert.ok(detective.body.recommendations.length >= 1);
+
+    const moods = await api("/ai/moods", {
+      method: "POST",
+      body: JSON.stringify({ moods: ["Happiness", "Relaxation"] })
+    });
+    assert.equal(moods.status, 200);
+    assert.equal(moods.body.collections.length, 2);
+
+    const assistant = await api("/ai/assistant", {
+      method: "POST",
+      body: JSON.stringify({ message: "I need a birthday gift for my mother under ₹1500" })
+    });
+    assert.equal(assistant.status, 200);
+    assert.equal(assistant.body.requiresConfirmationForCart, true);
+
+    const compat = await api("/ai/compatibility", {
+      method: "POST",
+      body: JSON.stringify({ productIds: [tempProductId, tempSellerProductId] })
+    });
+    assert.equal(compat.status, 200);
+    assert.ok(Array.isArray(compat.body.pairs));
+
+    const emotion = await api("/ai/emotion-score", {
+      method: "POST",
+      body: JSON.stringify({
+        productIds: [tempProductId, tempSellerProductId],
+        occasion: "Birthday",
+        personalizationText: "Happy Birthday to an amazing colleague!"
+      })
+    });
+    assert.equal(emotion.status, 200);
+    assert.ok(emotion.body.score > 0 && emotion.body.score <= 100);
+    assert.ok(/not a scientifically measured/i.test(emotion.body.disclaimer));
+
+    const eco = await api(`/products/${tempSellerProductId}/sustainability`);
+    assert.equal(eco.status, 200);
+    assert.ok(eco.body.sustainability.packagingInfo);
+
+    // Feature 8: 3D Product Customization
+    const custRes = await api("/customizations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        productId: tempSellerProductId,
+        colorHex: "#1e1b4b",
+        customName: "Aarav",
+        customText: "Thank you!"
+      })
+    });
+    assert.equal(custRes.status, 201);
+    createdCustomizationIds.push(custRes.body.customization.id);
+
+    // Feature 10: Smart Price Negotiation (reject lowball < 70%, accept seller counter)
+    const lowOffer = await api("/negotiations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ productId: tempSellerProductId, quantity: 2, offerPrice: 100 })
+    });
+    assert.equal(lowOffer.status, 400);
+
+    const validOffer = await api("/negotiations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ productId: tempSellerProductId, quantity: 2, offerPrice: 400 })
+    });
+    assert.equal(validOffer.status, 201);
+    const negId = validOffer.body.negotiation.id;
+    createdNegotiationIds.push(negId);
+
+    const counterRes = await api(`/negotiations/${negId}/respond`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      body: JSON.stringify({ action: "COUNTER", counterPrice: 450 })
+    });
+    assert.equal(counterRes.status, 200);
+    assert.equal(counterRes.body.negotiation.status, "COUNTERED");
+
+    const buyerAccept = await api(`/negotiations/${negId}/buyer-respond`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ action: "ACCEPT" })
+    });
+    assert.equal(buyerAccept.status, 200);
+    assert.equal(buyerAccept.body.negotiation.finalAgreedPrice, 450);
+
+    // Feature 12: Smart Return Request (buyer submits, buyer blocked from admin process -> 403, admin approves)
+    const targetOrderId = createdOrderIds[createdOrderIds.length - 1];
+    const retRes = await api("/returns", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        orderId: targetOrderId,
+        productId: tempSellerProductId,
+        reason: "DAMAGED",
+        description: "Outer bamboo corner cracked during transit."
+      })
+    });
+    assert.equal(retRes.status, 201);
+    const retId = retRes.body.returnRequest.id;
+    createdReturnIds.push(retId);
+
+    const unauthAdminProcess = await api(`/returns/${retId}/process`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ status: "REFUND_PROCESSED", resolutionType: "REFUND" })
+    });
+    assert.equal(unauthAdminProcess.status, 403);
+
+    const adminProcess = await api(`/returns/${retId}/process`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ status: "REPLACEMENT_DISPATCHED", resolutionType: "REPLACEMENT" })
+    });
+    assert.equal(adminProcess.status, 200);
+
+    // Feature 4: Collaborative Room + Vote + Split Checkout
+    const roomRes = await api("/rooms", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ title: "E2E Office Celebration Room" })
+    });
+    assert.equal(roomRes.status, 201);
+    const room = roomRes.body.room;
+    createdRoomIds.push(room.id);
+
+    const addRoomItem = await api(`/rooms/${room.id}/items`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ productId: tempSellerProductId, quantity: 1 })
+    });
+    assert.equal(addRoomItem.status, 200);
+
+    const splitRes = await api(`/rooms/${room.id}/split-checkout`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ deliveryAddress: "88 Eco Avenue, Bengaluru" })
+    });
+    assert.equal(splitRes.status, 201);
+    createdOrderIds.push(splitRes.body.order.id);
+
+    // Feature 6: Scheduled Gift + Background Reminder Sweep
+    const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const schedRes = await api("/scheduled-gifts", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        recipientName: "Kavya",
+        occasion: "Birthday",
+        scheduledDate: futureDate,
+        reminderDaysBefore: 3,
+        deliveryAddress: "12 Rose Lane, Chennai",
+        items: [{ productId: tempSellerProductId, quantity: 1 }]
+      })
+    });
+    assert.equal(schedRes.status, 201);
+    createdScheduledIds.push(schedRes.body.scheduledGift.id);
+    const sweep = await runDueScheduledGiftSweep(new Date());
+    assert.ok(sweep.remindersDispatched >= 1);
+
+    // Feature 13: Digital Gift Memory Vault + Shared Link
+    const memRes = await api("/memories", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        title: "First Sustainability Award",
+        recipientName: "Kavya",
+        occasion: "Appreciation",
+        personalMessage: "Thank you for leading green initiatives!"
+      })
+    });
+    assert.equal(memRes.status, 201);
+    const memId = memRes.body.memory.id;
+    createdMemoryIds.push(memId);
+
+    const shareRes = await api(`/memories/${memId}/share`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ isPublicShared: true })
+    });
+    assert.equal(shareRes.status, 200);
+    const sharedView = await api(`/memories/shared/${shareRes.body.memory.shareToken}`);
+    assert.equal(sharedView.status, 200);
+
+    // Feature 11 & 14: Seller AI Story & Growth Advisor + Admin AI Monitoring
+    const storyRes = await api("/seller/ai/story", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      body: JSON.stringify({ name: "Bamboo Coaster", category: "Eco Deskware", material: "Bamboo", price: 500 })
+    });
+    assert.equal(storyRes.status, 200);
+    assert.ok(storyRes.body.story);
+
+    const growthRes = await api("/seller/growth-advisor", {
+      headers: { Authorization: `Bearer ${sellerToken}` }
+    });
+    assert.equal(growthRes.status, 200);
+    assert.ok(Array.isArray(growthRes.body.suggestions));
+
+    const aiMonitor = await api("/admin/ai-activity", {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(aiMonitor.status, 200);
+    assert.ok(aiMonitor.body.totalRecommendations >= 1);
+  });
+
+  it("enforces strict 3-role RBAC + Gift Box Customization + Surprise Reveal Link + Order Persistence", async () => {
+    // 1. Strict 3-Role RBAC Isolation: Admin cannot invoke Buyer or Seller routes
+    const adminOnSeller = await api("/seller/orders", {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(adminOnSeller.status, 403);
+
+    const adminOnBuyerCart = await api("/buyer/cart", {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(adminOnBuyerCart.status, 403);
+
+    const sellerOnBuyerCustom = await api("/gift-customizer", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${sellerToken}` },
+      body: JSON.stringify({ items: [{ productId: tempSellerProductId, quantity: 1 }] })
+    });
+    assert.equal(sellerOnBuyerCustom.status, 403);
+
+    // 2. AI Gift Wrapping Designer suggestion
+    const aiWrapRes = await api("/gift-customizer/ai-suggest", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({ occasion: "Mother's Day", recipientName: "Dear Mom" })
+    });
+    assert.equal(aiWrapRes.status, 200);
+    assert.ok(aiWrapRes.body.suggestion?.boxColor);
+    assert.ok(aiWrapRes.body.suggestion?.ribbonColor);
+
+    // 3. Box size validation rejects SMALL for > 3 units
+    const badSizeRes = await api("/gift-customizer", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        items: [{ productId: tempSellerProductId, quantity: 4 }],
+        boxSize: "SMALL"
+      })
+    });
+    assert.equal(badSizeRes.status, 400);
+
+    // 4. Create valid Gift Customization BEFORE checkout with Surprise Reveal future lock + saveToLibrary
+    const futureReveal = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const customCreate = await api("/gift-customizer", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        items: [{ productId: tempSellerProductId, quantity: 2 }],
+        designName: "E2E Mother's Day Rose Box",
+        saveToLibrary: true,
+        boxColor: "#ec4899",
+        ribbonColor: "#fbbf24",
+        wrapStyle: "Floral",
+        boxSize: "SMALL",
+        occasion: "Mother's Day",
+        recipientName: "Dear Mom",
+        senderName: "Viswa",
+        greetingTitle: "For Dear Mom",
+        greetingMessage: "Thank you for everything!",
+        cardStyle: "BOTANICAL",
+        fontStyle: "SCRIPT",
+        decorations: ["Flowers", "Hearts"],
+        surpriseReveal: {
+          enabled: true,
+          teaserMessage: "Open on Sunday!",
+          revealDate: futureReveal
+        }
+      })
+    });
+    assert.equal(customCreate.status, 201);
+    const giftCustom = customCreate.body.customization;
+    createdGiftCustomIds.push(giftCustom.id);
+    assert.equal(giftCustom.packagingCharge, 157); // 49 (SMALL) + 30 (Floral) + 49 (deco) + 29 (card)
+    assert.ok(giftCustom.shareToken);
+
+    // Gift Design Library returns saved design
+    const libRes = await api("/gift-customizer/designs", {
+      headers: { Authorization: `Bearer ${customerToken}` }
+    });
+    assert.equal(libRes.status, 200);
+    assert.ok(libRes.body.designs.some((d) => d.id === giftCustom.id));
+
+    // Recipient Public Preview hides products when locked in future & NEVER exposes buyer email
+    const publicPreview = await api(`/gift-customizer/preview/${giftCustom.shareToken}`);
+    assert.equal(publicPreview.status, 200);
+    assert.equal(publicPreview.body.preview.productsHiddenBySurprise, true);
+    assert.deepEqual(publicPreview.body.preview.productSnapshots, []);
+    assert.equal(publicPreview.body.preview.buyerId, undefined);
+    assert.equal(publicPreview.body.preview.email, undefined);
+
+    // Assigned Seller & Admin CAN view the gift customization (for packing / support)
+    const sellerViewCustom = await api(`/gift-customizer/${giftCustom.id}`, {
+      headers: { Authorization: `Bearer ${sellerToken}` }
+    });
+    assert.equal(sellerViewCustom.status, 200);
+    const adminViewCustom = await api(`/gift-customizer/${giftCustom.id}`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    assert.equal(adminViewCustom.status, 200);
+
+    // 5. Place Direct Order attaching giftCustomizationId -> persists packagingCharge & snapshot on Order
+    const customizedOrderRes = await api("/orders/checkout", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        items: [{ productId: tempSellerProductId, quantity: 2 }],
+        deliveryAddress: "14 Blossom Street, Coimbatore",
+        giftCustomizationId: giftCustom.id
+      })
+    });
+    assert.equal(customizedOrderRes.status, 201);
+    const custOrder = customizedOrderRes.body.order;
+    createdOrderIds.push(custOrder.id);
+    assert.equal(custOrder.packagingCharge, 157);
+    assert.equal(custOrder.giftCustomizationSnapshot?.recipientName, "Dear Mom");
+    assert.equal(custOrder.giftCustomizationSnapshot?.wrapStyle, "Floral");
+    assert.ok(custOrder.totalAmount > 1000);
+
+    // Verify Seller sees giftCustomizationSnapshot on their Seller Orders endpoint
+    const sellerOrdersRes = await api("/seller/orders", {
+      headers: { Authorization: `Bearer ${sellerToken}` }
+    });
+    assert.equal(sellerOrdersRes.status, 200);
+    const matchedOrder = sellerOrdersRes.body.orders.find((o) => o.id === custOrder.id);
+    assert.ok(matchedOrder);
+    assert.equal(matchedOrder.giftCustomizationSnapshot?.greetingMessage, "Thank you for everything!");
   });
 });

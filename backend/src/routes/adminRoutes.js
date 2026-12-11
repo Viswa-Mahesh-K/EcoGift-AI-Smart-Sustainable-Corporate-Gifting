@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { body, param } from "express-validator";
 import {
+  approveSellerApplication,
   approveSellerProduct,
   createDirectManualPayout,
+  getAdminAiActivity,
   getAdminDashboard,
   getAdminPayments,
   getAdminPayouts,
@@ -16,9 +18,11 @@ import {
   getPendingProducts,
   getPlatformSettings,
   getProductInventoryHistory,
+  getSellerApplications,
   markPayoutAsPaid,
   refundAdminPayment,
   rejectPayoutRequest,
+  rejectSellerApplication,
   rejectSellerProduct,
   updateAdminOrderStatus,
   updatePlatformSettings,
@@ -149,6 +153,28 @@ router.patch(
   validateRequest,
   rejectPayoutRequest
 );
+
+// Seller registration approvals
+router.get("/sellers", getSellerApplications);
+router.get("/sellers/pending", (req, res, next) => {
+  req.query.sellerStatus = "PENDING";
+  return getSellerApplications(req, res, next);
+});
+router.patch(
+  "/sellers/:id/approve",
+  [param("id").isMongoId().withMessage("Invalid seller ID.")],
+  validateRequest,
+  approveSellerApplication
+);
+router.patch(
+  "/sellers/:id/reject",
+  [param("id").isMongoId().withMessage("Invalid seller ID.")],
+  validateRequest,
+  rejectSellerApplication
+);
+
+// AI monitoring
+router.get("/ai-activity", getAdminAiActivity);
 
 // Commission & Platform Settings
 router.get("/settings", getPlatformSettings);

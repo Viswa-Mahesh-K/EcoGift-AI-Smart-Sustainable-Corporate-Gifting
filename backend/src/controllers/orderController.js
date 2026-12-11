@@ -37,14 +37,29 @@ export const placeOrder = async (req, res) => {
  * Direct buyer checkout from cart items with stock reservation and Razorpay/order creation.
  */
 export const checkoutDirectOrder = async (req, res) => {
-  const { items, deliveryAddress, deliveryDate = null, paymentMethod = "RAZORPAY" } = req.body;
+  const {
+    items,
+    deliveryAddress,
+    deliveryDate = null,
+    paymentMethod = "RAZORPAY",
+    isScheduled = false,
+    occasion = "",
+    recipientName = "",
+    giftNote = "",
+    giftCustomizationId = null
+  } = req.body;
 
   const order = await createDirectOrder({
     user: req.user,
     items,
     deliveryAddress,
     deliveryDate,
-    paymentMethod
+    paymentMethod,
+    isScheduled,
+    occasion,
+    recipientName,
+    giftNote,
+    giftCustomizationId
   });
 
   const orderJson = order.toJSON();

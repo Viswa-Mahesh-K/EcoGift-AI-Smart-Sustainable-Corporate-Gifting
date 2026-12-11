@@ -87,22 +87,40 @@ const normalizeImageUrlList = (rawImages, fallbackUrl = "") => {
 
 const collectUploadedImages = async (req) => {
   const uploadedUrls = [];
-  const fileBuffers = [];
+  const files = [];
 
-  if (req.file?.buffer) fileBuffers.push(req.file.buffer);
+  if (req.file?.buffer) files.push(req.file);
   if (Array.isArray(req.files?.image)) {
-    req.files.image.forEach((f) => f?.buffer && fileBuffers.push(f.buffer));
+    req.files.image.forEach((f) => f?.buffer && files.push(f));
   }
   if (Array.isArray(req.files?.images)) {
-    req.files.images.forEach((f) => f?.buffer && fileBuffers.push(f.buffer));
+    req.files.images.forEach((f) => f?.buffer && files.push(f));
   }
 
-  for (const buffer of fileBuffers) {
-    const uploaded = await uploadImageBuffer(buffer);
+  for (const file of files) {
+    const uploaded = await uploadImageBuffer(
+      file.buffer,
+      "corporate-gifting/products",
+      file.mimetype
+    );
     if (uploaded?.imageUrl) uploadedUrls.push(uploaded.imageUrl);
   }
 
   return uploadedUrls;
+};
+
+const parseStringArrayField = (val) => {
+  if (Array.isArray(val)) return val.map((v) => String(v).trim()).filter(Boolean);
+  if (typeof val === "string" && val.trim()) {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed.map((v) => String(v).trim()).filter(Boolean);
+    } catch {
+      // comma fallback
+    }
+    return val.split(",").map((v) => v.trim()).filter(Boolean);
+  }
+  return [];
 };
 
 const assertProductMutationAccess = (product, user) => {
@@ -282,6 +300,18 @@ export const createProduct = async (req, res) => {
     sustainabilityScore = 80,
     isEcoFriendly,
     ecoFriendly,
+    discountPercentage = 0,
+    offerLabel = "",
+    tags,
+    moodTags,
+    story = "",
+    highlights,
+    seoKeywords,
+    compatibilityGroup = "GENERAL",
+    customizable = true,
+    recyclablePackaging = true,
+    packagingInfo = "100% recyclable FSC-certified kraft box with paper cushioning",
+    minNegotiablePrice = null,
     stock = 0,
     initialStock,
     reorderLevel = 15
@@ -336,6 +366,20 @@ export const createProduct = async (req, res) => {
             material: material.trim(),
             sustainabilityScore: Number(sustainabilityScore),
             isEcoFriendly: resolvedEco,
+            discountPercentage: Math.min(90, Math.max(0, Number(discountPercentage) || 0)),
+            offerLabel: String(offerLabel || "").trim(),
+            tags: parseStringArrayField(tags),
+            moodTags: parseStringArrayField(moodTags),
+            story: String(story || "").trim(),
+            highlights: parseStringArrayField(highlights),
+            seoKeywords: parseStringArrayField(seoKeywords),
+            compatibilityGroup: String(compatibilityGroup || "GENERAL").toUpperCase(),
+            customizable: customizable === true || customizable === "true",
+            recyclablePackaging: recyclablePackaging !== false && recyclablePackaging !== "false",
+            packagingInfo: String(packagingInfo || "").trim() || "100% recyclable FSC-certified kraft box with paper cushioning",
+            ...(minNegotiablePrice !== null && minNegotiablePrice !== "" && !Number.isNaN(Number(minNegotiablePrice))
+              ? { minNegotiablePrice: Number(minNegotiablePrice) }
+              : {}),
             isActive: true,
             sellerId,
             sellerName,
@@ -402,6 +446,18 @@ export const updateProduct = async (req, res) => {
     sustainabilityScore,
     isEcoFriendly,
     ecoFriendly,
+    discountPercentage,
+    offerLabel,
+    tags,
+    moodTags,
+    story,
+    highlights,
+    seoKeywords,
+    compatibilityGroup,
+    customizable,
+    recyclablePackaging,
+    packagingInfo,
+    minNegotiablePrice,
     isActive,
     stock,
     availableStock,
@@ -445,6 +501,33 @@ export const updateProduct = async (req, res) => {
       if (typeof material === "string") product.material = material.trim();
       if (sustainabilityScore !== undefined && !Number.isNaN(Number(sustainabilityScore))) {
         product.sustainabilityScore = Number(sustainabilityScore);
+      }
+      if (discountPercentage !== undefined && !Number.isNaN(Number(discountPercentage))) {
+        product.discountPercentage = Math.min(90, Math.max(0, Number(discountPercentage)));
+      }
+      if (typeof offerLabel === "string") product.offerLabel = offerLabel.trim();
+      if (tags !== undefined) product.tags = parseStringArrayField(tags);
+      if (moodTags !== undefined) product.moodTags = parseStringArrayField(moodTags);
+      if (typeof story === "string") product.story = story.trim();
+      if (highlights !== undefined) product.highlights = parseStringArrayField(highlights);
+      if (seoKeywords !== undefined) product.seoKeywords = parseStringArrayField(seoKeywords);
+      if (typeof compatibilityGroup === "string" && compatibilityGroup.trim()) {
+        product.compatibilityGroup = compatibilityGroup.trim().toUpperCase();
+      }
+      if (customizable !== undefined) {
+        product.customizable = customizable === true || customizable === "true";
+      }
+      if (recyclablePackaging !== undefined) {
+        product.recyclablePackaging = recyclablePackaging === true || recyclablePackaging === "true";
+      }
+      if (typeof packagingInfo === "string" && packagingInfo.trim()) {
+        product.packagingInfo = packagingInfo.trim();
+      }
+      if (minNegotiablePrice !== undefined) {
+        product.minNegotiablePrice =
+          minNegotiablePrice === null || minNegotiablePrice === ""
+            ? null
+            : Math.max(0, Number(minNegotiablePrice));
       }
 
       if (ecoFriendly !== undefined || isEcoFriendly !== undefined) {
@@ -568,5 +651,78 @@ export const resubmitProduct = async (req, res) => {
     message: "Product resubmitted for admin review.",
     product: enriched,
     data: enriched
+  });
+};
+
+/**
+ * GET /api/products/:id/sustainability
+ * Smart Sustainable Shopping insights: packaging specs & real eco-friendly alternatives.
+ */
+export const getProductSustainability = async (req, res) => {
+  const product = await Product.findById(req.params.id);
+  if (!product || !product.isActive || product.approvalStatus !== "APPROVED") {
+    throw new AppError("Product not found.", 404);
+  }
+
+  const [enriched] = await enrichProductsWithStock([product]);
+  const alternativeDocs = await Product.find({
+    _id: { $ne: product._id },
+    isActive: true,
+    approvalStatus: "APPROVED",
+    isEcoFriendly: true,
+    $or: [{ category: product.category }, { sustainabilityScore: { $gte: product.sustainabilityScore || 80 } }]
+  })
+    .sort({ sustainabilityScore: -1 })
+    .limit(4);
+  const alternatives = await enrichProductsWithStock(alternativeDocs);
+
+  res.status(200).json({
+    success: true,
+    sustainability: {
+      productId: enriched.id,
+      isEcoFriendly: enriched.isEcoFriendly,
+      sustainabilityScore: enriched.sustainabilityScore,
+      material: enriched.material || "Sustainable composite",
+      recyclablePackaging: enriched.recyclablePackaging !== false,
+      packagingInfo: enriched.packagingInfo || "100% recyclable FSC-certified kraft box with paper cushioning",
+      labels: [
+        enriched.isEcoFriendly ? "Eco-Certified Material" : "Standard Product",
+        enriched.recyclablePackaging !== false ? "Recyclable Packaging" : "Standard Packaging",
+        `Score ${enriched.sustainabilityScore}/100`
+      ],
+      alternatives
+    }
+  });
+};
+
+/**
+ * POST /api/products/sustainability/cart-check
+ * Combined shipping consolidation suggestions based on actual sellers/items in the cart.
+ */
+export const checkCartCombinedShipping = async (req, res) => {
+  const items = Array.isArray(req.body.items) ? req.body.items : [];
+  const productIds = items.map((i) => i.productId || i.id).filter((id) => mongoose.Types.ObjectId.isValid(String(id)));
+  const products = await Product.find({ _id: { $in: productIds }, isActive: true, approvalStatus: "APPROVED" });
+
+  const bySeller = new Map();
+  for (const p of products) {
+    const key = p.sellerName || "EcoGifts Official";
+    if (!bySeller.has(key)) bySeller.set(key, []);
+    bySeller.get(key).push({ id: String(p._id), name: p.name });
+  }
+
+  const consolidatedGroups = Array.from(bySeller.entries())
+    .filter(([, list]) => list.length > 1)
+    .map(([sellerName, list]) => ({
+      sellerName,
+      itemCount: list.length,
+      items: list,
+      suggestion: `Combine all ${list.length} items from "${sellerName}" into a single recyclable kraft parcel to minimize duplicate packaging boxes.`
+    }));
+
+  res.status(200).json({
+    success: true,
+    canConsolidate: consolidatedGroups.length > 0,
+    consolidatedGroups
   });
 };

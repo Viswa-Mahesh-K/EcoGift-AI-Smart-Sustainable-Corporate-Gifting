@@ -9,6 +9,7 @@ import {
   trackOrder
 } from "../controllers/orderController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
+import { authorizeRoles } from "../middleware/roleMiddleware.js";
 import { validateRequest } from "../middleware/validateMiddleware.js";
 
 const router = Router();
@@ -61,14 +62,14 @@ const checkoutValidation = [
 ];
 
 // Keep /my, /my-orders and /checkout before /:id
-router.get("/my", getMyOrders);
-router.get("/my-orders", getMyOrders);
-router.post("/checkout", checkoutValidation, validateRequest, checkoutDirectOrder);
-router.post("/", placeOrderValidation, validateRequest, placeOrder);
+router.get("/my", authorizeRoles("BUYER"), getMyOrders);
+router.get("/my-orders", authorizeRoles("BUYER"), getMyOrders);
+router.post("/checkout", authorizeRoles("BUYER"), checkoutValidation, validateRequest, checkoutDirectOrder);
+router.post("/", authorizeRoles("BUYER"), placeOrderValidation, validateRequest, placeOrder);
 
 router.get("/:id", orderIdValidation, validateRequest, getOrderById);
 router.get("/:id/track", orderIdValidation, validateRequest, trackOrder);
-router.put("/:id/cancel", orderIdValidation, validateRequest, cancelOrder);
-router.patch("/:id/cancel", orderIdValidation, validateRequest, cancelOrder);
+router.put("/:id/cancel", authorizeRoles("BUYER", "ADMIN"), orderIdValidation, validateRequest, cancelOrder);
+router.patch("/:id/cancel", authorizeRoles("BUYER", "ADMIN"), orderIdValidation, validateRequest, cancelOrder);
 
 export default router;

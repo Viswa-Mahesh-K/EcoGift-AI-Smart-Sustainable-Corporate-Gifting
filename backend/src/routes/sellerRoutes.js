@@ -1,24 +1,26 @@
 import { Router } from "express";
 import { body, param } from "express-validator";
 import {
+  createSellerAiStory,
   getSellerDashboard,
   getSellerEarnings,
+  getSellerGrowthAdvisor,
   getSellerOrders,
   getSellerPayouts,
   getSellerProductById,
+  getSellerProducts,
   getSellerProfile,
   requestSellerPayout,
   updateSellerOrderStatus,
   updateSellerProfile
 } from "../controllers/sellerController.js";
-import { getSellerProducts } from "../controllers/sellerController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
 import { validateRequest } from "../middleware/validateMiddleware.js";
 
 const router = Router();
 
-router.use(authenticate, authorizeRoles("SELLER", "ADMIN"));
+router.use(authenticate, authorizeRoles("SELLER"));
 
 router.get("/dashboard", getSellerDashboard);
 router.get("/profile", getSellerProfile);
@@ -56,5 +58,8 @@ router.post(
   validateRequest,
   requestSellerPayout
 );
+
+router.post("/ai/story", createSellerAiStory);
+router.get("/growth-advisor", getSellerGrowthAdvisor);
 
 export default router;

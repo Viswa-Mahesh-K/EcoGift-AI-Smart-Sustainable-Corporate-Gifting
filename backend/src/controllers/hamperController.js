@@ -39,7 +39,7 @@ const buildValidatedHamperItems = async (rawItems) => {
 
   const productIds = Array.from(mergedMap.keys());
   const [products, inventories] = await Promise.all([
-    Product.find({ _id: { $in: productIds }, isActive: true }),
+    Product.find({ _id: { $in: productIds }, isActive: true, approvalStatus: "APPROVED" }),
     Inventory.find({ productId: { $in: productIds } })
   ]);
 
@@ -65,7 +65,7 @@ const buildValidatedHamperItems = async (rawItems) => {
       );
     }
 
-    const unitPrice = Number(product.price);
+    const unitPrice = Number(product.effectivePrice ?? product.price);
     totalPrice = Number((totalPrice + unitPrice * quantity).toFixed(2));
 
     validatedItems.push({
@@ -77,6 +77,67 @@ const buildValidatedHamperItems = async (rawItems) => {
   }
 
   return { items: validatedItems, totalPrice };
+};
+
+const VALID_HAMPER_WRAPS = [
+  "ECO_KRAFT",
+  "ROYAL_NAVY",
+  "VELVET_PURPLE",
+  "GOLD_CELEBRATION",
+  "Classic",
+  "Luxury",
+  "Minimal",
+  "Floral",
+  "Celebration",
+  "Premium"
+];
+
+const FREE_HAMPER_WRAPS = new Set(["ECO_KRAFT", "Classic", "Minimal"]);
+
+const normalizeHamperWrap = (wrapStyle = "ECO_KRAFT") => {
+  const raw = String(wrapStyle || "ECO_KRAFT").trim();
+  const exact = VALID_HAMPER_WRAPS.find((w) => w.toLowerCase() === raw.toLowerCase());
+  return exact || "ECO_KRAFT";
+};
+
+const computeHamperCharges = ({ itemsSubtotal, wrapStyle = "ECO_KRAFT", greetingCardMessage = "" }) => {
+  const normalizedWrap = normalizeHamperWrap(wrapStyle);
+  const hasCard = Boolean(String(greetingCardMessage || "").trim());
+  const customizationCharge = !FREE_HAMPER_WRAPS.has(normalizedWrap) || hasCard ? 149 : 0;
+  const shippingCharge = itemsSubtotal >= 2500 ? 0 : 149;
+  const totalPrice = Number((itemsSubtotal + customizationCharge + shippingCharge).toFixed(2));
+  return {
+    wrapStyle: normalizedWrap,
+    customizationCharge,
+    shippingCharge,
+    totalPrice
+  };
+};
+
+const sanitizeHamper3DFields = (body = {}) => {
+  const out = {};
+  if (typeof body.boxColor === "string") out.boxColor = body.boxColor.trim();
+  if (typeof body.ribbonColor === "string") out.ribbonColor = body.ribbonColor.trim();
+  if (typeof body.greetingCardMessage === "string") out.greetingCardMessage = body.greetingCardMessage.trim().slice(0, 400);
+  if (typeof body.greetingTitle === "string") out.greetingTitle = body.greetingTitle.trim().slice(0, 100);
+  if (typeof body.occasion === "string") out.occasion = body.occasion.trim().slice(0, 80);
+  if (typeof body.recipientName === "string") out.recipientName = body.recipientName.trim().slice(0, 80);
+  if (typeof body.senderName === "string") out.senderName = body.senderName.trim().slice(0, 80);
+  if (["SMALL", "MEDIUM", "LARGE"].includes(String(body.boxSize || "").toUpperCase())) {
+    out.boxSize = String(body.boxSize).toUpperCase();
+  }
+  if (["ELEGANT", "BOTANICAL", "MODERN", "FESTIVE", "MINIMAL"].includes(String(body.cardStyle || "").toUpperCase())) {
+    out.cardStyle = String(body.cardStyle).toUpperCase();
+  }
+  if (["SERIF", "SCRIPT", "MODERN"].includes(String(body.fontStyle || "").toUpperCase())) {
+    out.fontStyle = String(body.fontStyle).toUpperCase();
+  }
+  if (Array.isArray(body.decorations)) {
+    out.decorations = Array.from(
+      new Set(body.decorations.map((d) => String(d).trim()).filter(Boolean))
+    );
+  }
+  return out;
 };
 
 const recalculateTotal = (items) => {
@@ -95,12 +156,33 @@ export const createHamper = async (req, res) => {
     throw new AppError("Hamper name is required.", 400);
   }
 
-  const { items, totalPrice } = await buildValidatedHamperItems(req.body.items);
+  const { items, totalPrice: itemsSubtotal } = await buildValidatedHamperItems(req.body.items);
+  const { wrapStyle, customizationCharge, shippingCharge, totalPrice } = computeHamperCharges({
+    itemsSubtotal,
+    wrapStyle: req.body.wrapStyle,
+    greetingCardMessage: req.body.greetingCardMessage
+  });
+  const fields3D = sanitizeHamper3DFields(req.body);
 
   const hamper = await Hamper.create({
     userId: req.user._id,
     hamperName,
     items,
+    wrapStyle,
+    boxColor: fields3D.boxColor || "#1e1b4b",
+    ribbonColor: fields3D.ribbonColor || "#f97316",
+    boxSize: fields3D.boxSize || "MEDIUM",
+    greetingTitle: fields3D.greetingTitle || "A Special Gift For You",
+    greetingCardMessage: fields3D.greetingCardMessage || "",
+    occasion: fields3D.occasion || "",
+    recipientName: fields3D.recipientName || "",
+    senderName: fields3D.senderName || "",
+    cardStyle: fields3D.cardStyle || "ELEGANT",
+    fontStyle: fields3D.fontStyle || "SERIF",
+    decorations: fields3D.decorations || [],
+    customizationCharge,
+    shippingCharge,
+    emotionScore: req.body.emotionScore !== undefined && req.body.emotionScore !== null ? Number(req.body.emotionScore) : null,
     totalPrice,
     status: "SAVED"
   });
@@ -124,7 +206,7 @@ export const getMyHampers = async (req, res) => {
       ? {}
       : { userId: req.user._id };
 
-  const hampers = await Hamper.find(filter).sort({ createdAt: -1 });
+  const hampers = await Hamper.find(filter).sort({ updatedAt: -1, createdAt: -1 });
   const items = hampers.map((h) => h.toJSON());
 
   res.status(200).json({
@@ -178,11 +260,28 @@ export const updateHamper = async (req, res) => {
     hamper.hamperName = nextName.trim();
   }
 
-  if (req.body.items !== undefined) {
-    const { items, totalPrice } = await buildValidatedHamperItems(req.body.items);
-    hamper.items = items;
-    hamper.totalPrice = totalPrice;
+  const fields3D = sanitizeHamper3DFields(req.body);
+  Object.assign(hamper, fields3D);
+  if (req.body.emotionScore !== undefined && req.body.emotionScore !== null) {
+    hamper.emotionScore = Number(req.body.emotionScore);
   }
+
+  let itemsSubtotal = recalculateTotal(hamper.items);
+  if (req.body.items !== undefined) {
+    const validated = await buildValidatedHamperItems(req.body.items);
+    hamper.items = validated.items;
+    itemsSubtotal = validated.totalPrice;
+  }
+
+  const charges = computeHamperCharges({
+    itemsSubtotal,
+    wrapStyle: req.body.wrapStyle ?? hamper.wrapStyle,
+    greetingCardMessage: hamper.greetingCardMessage
+  });
+  hamper.wrapStyle = charges.wrapStyle;
+  hamper.customizationCharge = charges.customizationCharge;
+  hamper.shippingCharge = charges.shippingCharge;
+  hamper.totalPrice = charges.totalPrice;
 
   await hamper.save();
   const hamperJson = hamper.toJSON();
