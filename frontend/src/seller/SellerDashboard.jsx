@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import sellerService from "../services/sellerService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 import SellerLayout from "./SellerLayout";
 
 export default function SellerDashboard() {
@@ -55,7 +56,7 @@ export default function SellerDashboard() {
       label: "Active Listings",
       value: data.totalProducts,
       sub: `${data.approvedProducts} approved · ${data.pendingProducts} pending`,
-      accent: "#064B35"
+      accent: "#102038"
     },
     {
       label: "Rejected Products",
@@ -67,13 +68,13 @@ export default function SellerDashboard() {
       label: "Seller Orders",
       value: data.totalOrders,
       sub: `Gross Sales ₹${Number(data.totalGrossSales || 0).toLocaleString("en-IN")}`,
-      accent: "#0B3829"
+      accent: "#182B49"
     },
     {
       label: "Net Earnings",
       value: `₹${Number(data.totalNetEarnings || 0).toLocaleString("en-IN")}`,
       sub: `Pending ₹${Number(data.pendingBalance || 0).toLocaleString("en-IN")}`,
-      accent: "linear-gradient(135deg, #064B35, #C99A45)"
+      accent: "linear-gradient(135deg, #102038, #9E7B3B)"
     }
   ];
 
@@ -82,7 +83,7 @@ export default function SellerDashboard() {
       title="Seller Hub"
       subtitle="Track product approvals, bulk orders, commissions, and payout status."
       actions={
-        <Link to="/seller/products" className="btn btn-accent">
+        <Link to="/seller/products?action=add" className="btn btn-accent">
           + Submit New Product
         </Link>
       }
@@ -185,12 +186,16 @@ export default function SellerDashboard() {
                         <div style={{ fontSize: 12, color: "var(--text-subtle)" }}>
                           {order.items?.length || 0} item(s) · {order.paymentStatus}
                         </div>
+                        <div style={{ fontSize: 11.5, color: "#6E7480", marginTop: 2 }}>
+                          Placed: {formatOrderDate(order.orderDate || order.createdAt)} · {formatOrderTime(order.orderDate || order.createdAt)}
+                          {order.deliveryDate ? ` · Delivery: ${formatDeliveryDate(order.deliveryDate)}` : ""}
+                        </div>
                       </div>
                       <div style={{ textAlign: "right" }}>
                         <strong style={{ fontSize: 14 }}>
                           ₹{Number(order.sellerSubtotal || order.totalAmount || 0).toLocaleString("en-IN")}
                         </strong>
-                        <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--purple)" }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 700, color: "#9E7B3B" }}>
                           {order.status}
                         </div>
                       </div>
@@ -208,15 +213,15 @@ export default function SellerDashboard() {
                 </Link>
               </div>
               <div style={{ display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#fef3c7" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#FAF7F2", border: "1px solid rgba(200,164,93,0.4)" }}>
                   <span>Available to Request</span>
                   <strong>₹{Number(data.pendingBalance || 0).toLocaleString("en-IN")}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#e0e7ff" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#F3EDE2", border: "1px solid #E5DDD0" }}>
                   <span>Requested (Pending Admin)</span>
                   <strong>₹{Number(data.requestedBalance || 0).toLocaleString("en-IN")}</strong>
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#dcfce7" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", padding: "10px 14px", borderRadius: 12, background: "#EEF5F0", border: "1px solid #C8DEC9" }}>
                   <span>Completed Payouts</span>
                   <strong>₹{Number(data.paidBalance || 0).toLocaleString("en-IN")}</strong>
                 </div>

@@ -30,9 +30,40 @@ const generateOrderNumber = () => {
 
 const assertOrderAccess = (order, user) => {
   if (user.role === "ADMIN") return;
-  if (String(order.userId) !== String(user._id)) {
+  const ownerId = order.userId?._id ? order.userId._id : order.userId;
+  if (String(ownerId) !== String(user._id)) {
     throw new AppError("Access denied. You do not have permission to view this order.", 403);
   }
+};
+
+export const parseAndValidateDeliveryDate = (rawDate) => {
+  if (!rawDate) return null;
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new AppError("Invalid delivery date provided.", 400);
+  }
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const targetDay = new Date(parsed);
+  targetDay.setHours(0, 0, 0, 0);
+  if (targetDay < todayStart) {
+    throw new AppError("Required delivery date cannot be in the past.", 400);
+  }
+  return parsed;
+};
+
+const formatOrderWithBuyerInfo = (orderDoc) => {
+  const json = orderDoc.toJSON();
+  if (orderDoc.userId && typeof orderDoc.userId === "object") {
+    json.buyerName = orderDoc.userId.name || json.customerName || "";
+    json.companyName = orderDoc.userId.companyName || "";
+    json.buyerEmail = orderDoc.userId.email || "";
+    json.buyerPhone = orderDoc.userId.phone || "";
+    json.userId = String(orderDoc.userId._id);
+  }
+  json.orderDate = json.createdAt;
+  json.placedAt = json.createdAt;
+  return json;
 };
 
 /**
@@ -96,6 +127,8 @@ export const createOrderFromQuotation = async ({
         totalPrice: item.totalPrice
       }));
 
+      const validatedDeliveryDate = parseAndValidateDeliveryDate(deliveryDate);
+
       const [order] = await Order.create(
         [
           {
@@ -104,7 +137,7 @@ export const createOrderFromQuotation = async ({
             userId: user._id,
             customerName: user.name,
             deliveryAddress: String(deliveryAddress).trim(),
-            deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
+            deliveryDate: validatedDeliveryDate,
             items: orderItems,
             subtotal: quotation.subtotal || quotation.grandTotal,
             discount: quotation.discount || 0,
@@ -273,6 +306,7 @@ export const createDirectOrder = async ({
       }
 
       const finalTotalAmount = Number((pricing.grandTotal + packagingCharge).toFixed(2));
+      const validatedDeliveryDate = parseAndValidateDeliveryDate(deliveryDate);
 
       const [order] = await Order.create(
         [
@@ -282,7 +316,7 @@ export const createDirectOrder = async ({
             userId: user._id,
             customerName: user.name,
             deliveryAddress: String(deliveryAddress).trim(),
-            deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
+            deliveryDate: validatedDeliveryDate,
             isScheduled: Boolean(isScheduled),
             occasion: String(occasion || resolvedGiftCust?.occasion || "").trim(),
             recipientName: String(recipientName || resolvedGiftCust?.recipientName || "").trim(),
@@ -363,15 +397,19 @@ export const listCustomerOrders = async (userId) => {
  */
 export const listAllOrders = async ({ status } = {}) => {
   const filter = status ? { status: String(status).toUpperCase() } : {};
-  const orders = await Order.find(filter).sort({ createdAt: -1 });
-  return orders.map((o) => o.toJSON());
+  const orders = await Order.find(filter)
+    .populate("userId", "name email companyName phone")
+    .sort({ createdAt: -1 });
+  return orders.map(formatOrderWithBuyerInfo);
 };
 
 /**
  * Retrieve a single order (owner or ADMIN).
  */
 export const getOrderDetails = async ({ orderId, user }) => {
-  const order = await Order.findById(orderId).populate("quotationId", "quotationNumber version grandTotal");
+  const order = await Order.findById(orderId)
+    .populate("quotationId", "quotationNumber version grandTotal")
+    .populate("userId", "name email companyName phone");
   if (!order) {
     throw new AppError("Order not found.", 404);
   }

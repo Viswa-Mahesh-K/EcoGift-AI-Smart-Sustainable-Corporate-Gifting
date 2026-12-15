@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import adminService from "../services/adminService";
 import { resolveProductImage } from "../utils/productVisuals";
@@ -6,7 +7,8 @@ import AdminLayout from "./AdminLayout";
 
 export default function PendingApprovals() {
   const { showToast } = useStore();
-  const [section, setSection] = useState("PRODUCTS");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("section")?.toUpperCase() === "SELLERS" ? "SELLERS" : "PRODUCTS";
   const [products, setProducts] = useState([]);
   const [sellers, setSellers] = useState([]);
   const [tab, setTab] = useState("PENDING");
@@ -108,14 +110,14 @@ export default function PendingApprovals() {
         <button
           type="button"
           className={`btn btn-sm ${section === "PRODUCTS" ? "btn-accent" : "btn-outline"}`}
-          onClick={() => setSection("PRODUCTS")}
+          onClick={() => setSearchParams({ section: "PRODUCTS" }, { replace: true })}
         >
           Products ({products.length})
         </button>
         <button
           type="button"
           className={`btn btn-sm ${section === "SELLERS" ? "btn-accent" : "btn-outline"}`}
-          onClick={() => setSection("SELLERS")}
+          onClick={() => setSearchParams({ section: "SELLERS" }, { replace: true })}
         >
           Seller Registrations ({sellers.length})
         </button>
@@ -207,7 +209,7 @@ export default function PendingApprovals() {
                     <span className="pill-badge">
                       {p.category}
                     </span>
-                    <span className="pill-badge" style={{ background: "#E8F3EE", color: "#064B35" }}>
+                    <span className="pill-badge" style={{ background: "#FAF7F2", color: "#102038", borderColor: "rgba(200,164,93,0.45)" }}>
                       Craft {p.sustainabilityScore}/100
                     </span>
                   </div>

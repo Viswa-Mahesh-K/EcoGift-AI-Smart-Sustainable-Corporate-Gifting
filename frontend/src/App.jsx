@@ -50,8 +50,10 @@ import SellerReturns from "./seller/SellerReturns";
 import AdminAiMonitor from "./admin/AdminAiMonitor";
 import AdminCategories from "./admin/AdminCategories";
 import AdminDashboard from "./admin/AdminDashboard";
+import AdminInventory from "./admin/AdminInventory";
 import AdminPayments from "./admin/AdminPayments";
 import AdminPayouts from "./admin/AdminPayouts";
+import AdminRegister from "./pages/AdminRegister";
 import AdminReturns from "./admin/AdminReturns";
 import ManageOrders from "./admin/Manageorders";
 import ManageProducts from "./admin/ManageProducts";
@@ -83,6 +85,7 @@ function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/register/seller" element={<SellerRegister />} />
+          <Route path="/admin/register" element={<AdminRegister />} />
 
           <Route path="/gift-preview/:shareToken" element={<GiftPreview />} />
           <Route path="/memory/shared/:shareToken" element={<GiftMemories />} />
@@ -219,6 +222,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["ADMIN"]}>
                 <ManageProducts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/inventory"
+            element={
+              <ProtectedRoute allowedRoles={["ADMIN"]}>
+                <AdminInventory />
               </ProtectedRoute>
             }
           />

@@ -5,6 +5,7 @@ import { StoreContext } from "./storeContextValue";
 
 const CART_STORAGE_KEY = "ecogifts_cart_v1";
 const WISHLIST_STORAGE_KEY = "ecogifts_wishlist_v1";
+const DELIVERY_DATE_STORAGE_KEY = "ecogifts_delivery_date_v1";
 
 const readStoredJson = (key, fallback) => {
   try {
@@ -38,6 +39,9 @@ const mapServerCartItem = (item) => ({
 export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => readStoredJson(CART_STORAGE_KEY, []));
   const [wishlist, setWishlist] = useState(() => readStoredJson(WISHLIST_STORAGE_KEY, []));
+  const [deliveryDate, setDeliveryDate] = useState(
+    () => localStorage.getItem(DELIVERY_DATE_STORAGE_KEY) || ""
+  );
   const [toasts, setToasts] = useState([]);
   const hydrationDoneRef = useRef(false);
 
@@ -48,6 +52,14 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
   }, [wishlist]);
+
+  useEffect(() => {
+    if (deliveryDate) {
+      localStorage.setItem(DELIVERY_DATE_STORAGE_KEY, deliveryDate);
+    } else {
+      localStorage.removeItem(DELIVERY_DATE_STORAGE_KEY);
+    }
+  }, [deliveryDate]);
 
   const showToast = useCallback((message, type = "success") => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -330,6 +342,8 @@ export function StoreProvider({ children }) {
   const value = {
     cart,
     wishlist,
+    deliveryDate,
+    setDeliveryDate,
     toasts,
     cartSummary,
     addToCart,

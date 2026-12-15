@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import adminService from "../services/adminService";
 import productService from "../services/productService";
@@ -7,7 +8,7 @@ import AdminLayout from "./AdminLayout";
 
 const emptyForm = {
   name: "",
-  category: "Electronics",
+  category: "Eco Deskware",
   price: "",
   stock: "",
   description: "",
@@ -37,8 +38,8 @@ export default function ManageProducts() {
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
   const [editingId, setEditingId] = useState(null);
-  const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -85,11 +86,11 @@ export default function ManageProducts() {
   const resetForm = () => {
     setForm(emptyForm);
     setEditingId(null);
-    setShowForm(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!editingId) return;
     setError("");
     if (Number(form.price) < 0 || Number(form.stock) < 0) {
       setError("Price and stock cannot be negative.");
@@ -104,13 +105,8 @@ export default function ManageProducts() {
     };
 
     try {
-      if (editingId) {
-        await productService.updateProduct(editingId, payload);
-        showToast("Product updated successfully!", "success");
-      } else {
-        await productService.addProduct(payload);
-        showToast("New product added to catalog!", "success");
-      }
+      await productService.updateProduct(editingId, payload);
+      showToast("Product details updated successfully!", "success");
       resetForm();
       await loadProducts();
     } catch (err) {
@@ -123,16 +119,25 @@ export default function ManageProducts() {
   const handleEdit = (product) => {
     setForm({
       name: product.name || "",
-      category: product.category || "Electronics",
+      category: product.category || "Eco Deskware",
       price: product.price ?? "",
-      stock: product.stock ?? "",
+      stock: product.availableStock ?? product.stock ?? "",
       description: product.description || "",
       image: product.image || "",
       ecoFriendly: product.ecoFriendly ?? true
     });
     setEditingId(product.id);
-    setShowForm(true);
     setError("");
+  };
+
+  const handleApproveProduct = async (id) => {
+    try {
+      await adminService.approveProduct(id);
+      showToast("Seller product approved and published.", "success");
+      await loadProducts();
+    } catch (err) {
+      showToast(err.response?.data?.message || "Approval failed.", "error");
+    }
   };
 
   const handleDelete = async (id) => {
@@ -146,26 +151,25 @@ export default function ManageProducts() {
     }
   };
 
-  const filteredProducts = products.filter((p) =>
-    `${p.name} ${p.category}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = `${p.name} ${p.category} ${p.sellerName || ""}`.toLowerCase().includes(search.toLowerCase());
+    const matchesStatus = statusFilter === "ALL" || (p.approvalStatus || "APPROVED") === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   return (
     <AdminLayout
       title="Manage Products"
-      subtitle="Add products, update pricing, and monitor real-time inventory stock."
+      subtitle="Review seller-submitted products, monitor stock availability, and manage approved listings."
       actions={
-        <button
-          type="button"
-          className="btn btn-accent"
-          onClick={() => {
-            resetForm();
-            setShowForm(true);
-            setError("");
-          }}
-        >
-          + Add New Product
-        </button>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <Link to="/admin/approvals?section=PRODUCTS" className="btn btn-gold btn-sm">
+            Product Approval Queue
+          </Link>
+          <Link to="/admin/categories" className="btn btn-outline btn-sm">
+            Manage Categories
+          </Link>
+        </div>
       }
     >
       <style>{`
@@ -226,11 +230,9 @@ export default function ManageProducts() {
 
       {error && <div className="alert-banner alert-error">{error}</div>}
 
-      {showForm && (
+      {editingId && (
         <section className="mp-card">
-          <h2 style={{ fontSize: 20, marginBottom: 16 }}>
-            {editingId ? "Edit Product" : "Add New Product"}
-          </h2>
+          <h2 style={{ fontSize: 20, marginBottom: 16 }}>Edit Seller Product</h2>
           <form className="mp-form-grid" onSubmit={handleSubmit}>
             <div>
               <label style={{ fontSize: 12.5, fontWeight: 700 }}>Product Name</label>
@@ -319,7 +321,7 @@ export default function ManageProducts() {
 
             <div style={{ gridColumn: "1 / -1", display: "flex", gap: 10 }}>
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Saving..." : editingId ? "Update Product" : "Save Product"}
+                {saving ? "Saving..." : "Save Changes"}
               </button>
               <button type="button" className="btn btn-outline" onClick={resetForm}>
                 Cancel
@@ -329,11 +331,23 @@ export default function ManageProducts() {
         </section>
       )}
 
-      <div style={{ marginBottom: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {["ALL", "APPROVED", "PENDING", "REJECTED"].map((st) => (
+            <button
+              key={st}
+              type="button"
+              className={`btn btn-sm ${statusFilter === st ? "btn-primary" : "btn-outline"}`}
+              onClick={() => setStatusFilter(st)}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
         <input
           className="mp-input"
-          style={{ maxWidth: 400, background: "#ffffff" }}
-          placeholder="Search products by name or category..."
+          style={{ maxWidth: 360, background: "#ffffff", marginTop: 0 }}
+          placeholder="Search seller products or categories..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -386,7 +400,7 @@ export default function ManageProducts() {
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <span className="pill-badge" style={{ background: "var(--lavender)", color: "var(--indigo)" }}>
+                      <span className="pill-badge" style={{ background: "#FAF7F2", color: "#102038", borderColor: "rgba(200,164,93,0.45)" }}>
                         {product.approvalStatus || "APPROVED"}
                       </span>
                       {product.sellerName && (
@@ -397,7 +411,16 @@ export default function ManageProducts() {
                     </div>
                   </td>
                   <td>
-                    <div style={{ display: "flex", gap: 8 }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {product.approvalStatus === "PENDING" && (
+                        <button
+                          type="button"
+                          className="btn btn-gold btn-sm"
+                          onClick={() => handleApproveProduct(product.id)}
+                        >
+                          Approve
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-outline"

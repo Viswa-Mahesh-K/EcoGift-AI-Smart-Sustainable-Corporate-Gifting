@@ -99,7 +99,7 @@ export default function Products() {
 
         .gg-catalog-banner h1 {
           font-size: clamp(28px, 3.4vw, 40px);
-          color: #064B35;
+          color: #102038;
           margin-bottom: 8px;
         }
 
@@ -143,7 +143,7 @@ export default function Products() {
 
         .gg-catalog-input:focus,
         .gg-catalog-select:focus {
-          border-color: #064B35;
+          border-color: #102038;
         }
 
         .gg-eco-toggle {
@@ -152,11 +152,11 @@ export default function Products() {
           gap: 8px;
           padding: 10px 14px;
           border-radius: 10px;
-          border: 1px solid #EADBC8;
-          background: #F7EFE5;
+          border: 1px solid #E5DDD0;
+          background: #FAF7F2;
           font-size: 13px;
           font-weight: 600;
-          color: #064B35;
+          color: #102038;
           cursor: pointer;
           white-space: nowrap;
         }
@@ -180,14 +180,14 @@ export default function Products() {
         }
 
         .gg-cat-chip:hover {
-          border-color: #C99A45;
-          color: #064B35;
+          border-color: #C8A45D;
+          color: #102038;
         }
 
         .gg-cat-chip.active {
-          background: #064B35;
-          border-color: #064B35;
-          color: #FFF8F1;
+          background: #102038;
+          border-color: #102038;
+          color: #FAF7F2;
         }
 
         .gg-catalog-grid {
@@ -239,7 +239,7 @@ export default function Products() {
           </p>
         </div>
         <div style={{ textAlign: "right" }}>
-          <strong style={{ fontSize: 32, fontFamily: "var(--font-display)", color: "#064B35" }}>
+          <strong style={{ fontSize: 32, fontFamily: "var(--font-display)", color: "#102038" }}>
             {filteredProducts.length}
           </strong>
           <div style={{ fontSize: 12.5, color: "#6e6a63" }}>Selections Available</div>
@@ -311,7 +311,7 @@ export default function Products() {
         </div>
       ) : filteredProducts.length === 0 ? (
         <div className="gg-catalog-empty">
-          <h3 style={{ fontSize: 22, color: "#064B35", marginBottom: 8 }}>No matching gifts found</h3>
+          <h3 style={{ fontSize: 22, color: "#102038", marginBottom: 8 }}>No matching gifts found</h3>
           <p style={{ color: "#6e6a63", marginBottom: 18 }}>
             Clear your search keyword or switch collection filters to explore more items.
           </p>

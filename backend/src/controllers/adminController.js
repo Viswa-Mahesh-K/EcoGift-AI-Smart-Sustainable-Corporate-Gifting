@@ -151,7 +151,10 @@ export const getAdminDashboard = async (_req, res) => {
     ]),
     PlatformConfig.findOne({ key: "default" }),
     getInventoryOverview({ lowStockOnly: true }),
-    Order.find().sort({ createdAt: -1 }).limit(5),
+    Order.find()
+      .populate("userId", "name email companyName")
+      .sort({ createdAt: -1 })
+      .limit(5),
     buildSalesAnalytics()
   ]);
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../context/storeContextValue";
 import orderService from "../services/orderService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 import AdminLayout from "./AdminLayout";
 
 const STATUS_OPTIONS = [
@@ -207,10 +208,13 @@ export default function ManageOrders() {
           <table className="mo-table">
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Customer</th>
-                <th>Quantity</th>
-                <th>Amount</th>
+                <th>Order ID</th>
+                <th>Buyer & Company</th>
+                <th>Ordered Products</th>
+                <th>Order Date & Time</th>
+                <th>Required Delivery</th>
+                <th>Total Amount</th>
+                <th>Payment</th>
                 <th>Status</th>
                 <th>Action</th>
               </tr>
@@ -219,11 +223,41 @@ export default function ManageOrders() {
               {filteredOrders.map((order) => (
                 <tr key={order.id}>
                   <td><strong>{order.orderNumber || `#${order.id}`}</strong></td>
-                  <td>{order.customerName || "Customer"}</td>
-                  <td>{order.quantity || "—"}</td>
+                  <td>
+                    <div><strong>{order.buyerName || order.customerName || "Corporate Buyer"}</strong></div>
+                    {order.companyName && (
+                      <div style={{ fontSize: 12, color: "#9E7B3B", fontWeight: 600 }}>{order.companyName}</div>
+                    )}
+                    {order.buyerEmail && (
+                      <div style={{ fontSize: 11.5, color: "var(--text-subtle)" }}>{order.buyerEmail}</div>
+                    )}
+                  </td>
+                  <td style={{ fontSize: 12.5, maxWidth: 240 }}>
+                    {Array.isArray(order.items) && order.items.length > 0 ? (
+                      order.items.map((item, idx) => (
+                        <div key={`${order.id}-item-${idx}`}>
+                          {item.productName} × {item.quantity} (₹{Number(item.unitPrice || item.price || 0).toLocaleString("en-IN")})
+                        </div>
+                      ))
+                    ) : (
+                      <span>{order.quantity || "—"} unit(s)</span>
+                    )}
+                  </td>
+                  <td style={{ fontSize: 12.5 }}>
+                    <div><strong>{formatOrderDate(order.orderDate || order.createdAt)}</strong></div>
+                    <div style={{ color: "var(--text-subtle)" }}>{formatOrderTime(order.orderDate || order.createdAt)}</div>
+                  </td>
+                  <td style={{ fontSize: 12.5 }}>
+                    <strong>{formatDeliveryDate(order.deliveryDate)}</strong>
+                  </td>
                   <td><strong>₹{Number(order.totalAmount || 0).toLocaleString("en-IN")}</strong></td>
                   <td>
-                    <span className="pill-badge" style={{ background: "var(--lavender)", color: "var(--indigo)" }}>
+                    <span className="pill-badge" style={{ background: "#F3EDE2", color: "#102038" }}>
+                      {order.paymentStatus || "PENDING"}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="pill-badge" style={{ background: "#FAF7F2", color: "#9E7B3B", borderColor: "rgba(200,164,93,0.5)" }}>
                       {order.status}
                     </span>
                   </td>
@@ -262,13 +296,34 @@ export default function ManageOrders() {
             </div>
 
             <div style={{ display: "grid", gap: 10, fontSize: 14, marginBottom: 20 }}>
-              <div><strong>Customer:</strong> {selectedOrder.customerName || "Customer"}</div>
-              <div><strong>Units:</strong> {selectedOrder.quantity || "—"}</div>
-              <div><strong>Amount:</strong> ₹{Number(selectedOrder.totalAmount || 0).toLocaleString("en-IN")}</div>
+              <div><strong>Buyer Name:</strong> {selectedOrder.buyerName || selectedOrder.customerName || "Corporate Buyer"}</div>
+              {selectedOrder.companyName && <div><strong>Company Name:</strong> {selectedOrder.companyName}</div>}
+              {selectedOrder.buyerEmail && <div><strong>Buyer Email:</strong> {selectedOrder.buyerEmail}</div>}
+              <div>
+                <strong>Order Date & Time:</strong> {formatOrderDate(selectedOrder.orderDate || selectedOrder.createdAt)} at{" "}
+                {formatOrderTime(selectedOrder.orderDate || selectedOrder.createdAt)}
+              </div>
+              <div><strong>Required Delivery Date:</strong> {formatDeliveryDate(selectedOrder.deliveryDate)}</div>
+              <div><strong>Payment Status:</strong> {selectedOrder.paymentStatus || "PENDING"} · <strong>Order Status:</strong> {selectedOrder.status}</div>
+              <div><strong>Total Units:</strong> {selectedOrder.quantity || "—"}</div>
+              <div><strong>Total Amount:</strong> ₹{Number(selectedOrder.totalAmount || 0).toLocaleString("en-IN")}</div>
               <div><strong>Address:</strong> {selectedOrder.deliveryAddress || "N/A"}</div>
+              {Array.isArray(selectedOrder.items) && selectedOrder.items.length > 0 && (
+                <div style={{ padding: 12, borderRadius: 10, background: "#FAF7F2", border: "1px solid #E5DDD0" }}>
+                  <strong style={{ display: "block", marginBottom: 6 }}>Ordered Products</strong>
+                  <div style={{ display: "grid", gap: 4, fontSize: 13 }}>
+                    {selectedOrder.items.map((item, idx) => (
+                      <div key={`modal-item-${idx}`} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                        <span>{item.productName} × {item.quantity} (₹{Number(item.unitPrice || item.price || 0).toLocaleString("en-IN")} each)</span>
+                        <strong>₹{Number(item.totalPrice || (Number(item.unitPrice || item.price || 0) * Number(item.quantity || 1))).toLocaleString("en-IN")}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {selectedOrder.giftCustomizationSnapshot && (
-                <div style={{ padding: 12, borderRadius: 10, background: "#F7EFE5", border: "1px solid #C99A45", fontSize: 13 }}>
-                  <strong style={{ color: "#064B35", display: "block", marginBottom: 4 }}>
+                <div style={{ padding: 12, borderRadius: 10, background: "#FAF7F2", border: "1px solid #C8A45D", fontSize: 13 }}>
+                  <strong style={{ color: "#102038", display: "block", marginBottom: 4 }}>
                     🎁 Support View: Personalized Gift Wrap ({selectedOrder.giftCustomizationSnapshot.wrapStyle} · {selectedOrder.giftCustomizationSnapshot.boxSize})
                   </strong>
                   <div>

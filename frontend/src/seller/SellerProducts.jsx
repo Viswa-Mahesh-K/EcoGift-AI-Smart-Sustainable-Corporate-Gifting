@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import sellerService from "../services/sellerService";
 import { resolveProductImage } from "../utils/productVisuals";
@@ -53,16 +54,20 @@ const STATUS_BADGE = {
 
 export default function SellerProducts() {
   const { showToast } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filterStatus = searchParams.get("status") || "";
+  const isInventoryView = searchParams.get("view") === "inventory";
   const [products, setProducts] = useState([]);
-  const [filterStatus, setFilterStatus] = useState("");
-  const [showForm, setShowForm] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [stockDrafts, setStockDrafts] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [aiStoryResult, setAiStoryResult] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const showForm = manualOpen || editingId !== null || searchParams.get("action") === "add";
 
   const fetchProducts = async (status = filterStatus) => {
     try {
@@ -103,7 +108,12 @@ export default function SellerProducts() {
     setForm(emptyForm);
     setSelectedFiles([]);
     setEditingId(null);
-    setShowForm(false);
+    setManualOpen(false);
+    if (searchParams.get("action")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("action");
+      setSearchParams(next, { replace: true });
+    }
   };
 
   const handleEdit = (p) => {
@@ -133,7 +143,26 @@ export default function SellerProducts() {
     });
     setSelectedFiles([]);
     setEditingId(p.id);
-    setShowForm(true);
+    setManualOpen(true);
+  };
+
+  const handleQuickStockSave = async (product) => {
+    const nextStock = Number(
+      stockDrafts[product.id] !== undefined
+        ? stockDrafts[product.id]
+        : (product.availableStock ?? product.stock ?? 0)
+    );
+    if (!Number.isFinite(nextStock) || nextStock < 0) {
+      showToast("Stock must be 0 or greater.", "error");
+      return;
+    }
+    try {
+      await sellerService.updateProduct(product.id, { stock: nextStock });
+      showToast(`Updated stock for ${product.name} to ${nextStock}.`, "success");
+      fetchProducts(filterStatus);
+    } catch (err) {
+      showToast(err.response?.data?.message || "Failed to update inventory.", "error");
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -239,15 +268,19 @@ export default function SellerProducts() {
 
   return (
     <SellerLayout
-      title="My Products"
-      subtitle="Submit eco-friendly products for approval, monitor rejection feedback, and manage inventory."
+      title={isInventoryView ? "Inventory Management" : "My Products"}
+      subtitle={
+        isInventoryView
+          ? "Update available stock levels across your submitted corporate gift catalog."
+          : "Submit eco-friendly products for approval, monitor rejection feedback, and manage inventory."
+      }
       actions={
         <button
           type="button"
           className="btn btn-accent"
           onClick={() => {
             if (showForm) resetForm();
-            else setShowForm(true);
+            else setManualOpen(true);
           }}
         >
           {showForm ? "Close Form" : "+ Add Product"}
@@ -265,7 +298,12 @@ export default function SellerProducts() {
             key={tab.val || "ALL"}
             type="button"
             className={`btn btn-sm ${filterStatus === tab.val ? "btn-primary" : "btn-outline"}`}
-            onClick={() => setFilterStatus(tab.val)}
+            onClick={() => {
+              const next = new URLSearchParams(searchParams);
+              if (tab.val) next.set("status", tab.val);
+              else next.delete("status");
+              setSearchParams(next, { replace: true });
+            }}
           >
             {tab.label}
           </button>
@@ -471,7 +509,7 @@ export default function SellerProducts() {
           </div>
 
           {aiStoryResult && (
-            <div style={{ padding: 12, borderRadius: 12, background: "#eef2ff", fontSize: 12.5 }}>
+            <div style={{ padding: 12, borderRadius: 12, background: "#FAF7F2", border: "1px solid #E5DDD0", fontSize: 12.5 }}>
               <strong>Marketing Caption:</strong> {aiStoryResult.marketingCaption}
               {aiStoryResult.suggestedTitles?.length > 0 && (
                 <div style={{ marginTop: 4 }}>
@@ -612,7 +650,36 @@ export default function SellerProducts() {
                   )}
                 </div>
 
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                    <input
+                      type="number"
+                      min={0}
+                      aria-label={`Stock for ${p.name}`}
+                      value={
+                        stockDrafts[p.id] !== undefined
+                          ? stockDrafts[p.id]
+                          : (p.availableStock ?? p.stock ?? 0)
+                      }
+                      onChange={(e) =>
+                        setStockDrafts((prev) => ({ ...prev, [p.id]: e.target.value }))
+                      }
+                      style={{
+                        width: 78,
+                        padding: "6px 8px",
+                        borderRadius: 8,
+                        border: "1px solid var(--border)",
+                        fontSize: 13
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleQuickStockSave(p)}
+                    >
+                      Save Stock
+                    </button>
+                  </div>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => handleEdit(p)}>
                     Edit
                   </button>

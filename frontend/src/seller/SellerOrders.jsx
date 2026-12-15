@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../context/storeContextValue";
 import sellerService from "../services/sellerService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 import SellerLayout from "./SellerLayout";
 
 export default function SellerOrders() {
@@ -109,14 +110,19 @@ export default function SellerOrders() {
                   <div>
                     <strong style={{ fontSize: 17 }}>{order.orderNumber}</strong>
                     <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>
-                      Customer: {order.customerName} · Delivery: {order.deliveryAddress}
+                      Customer: {order.customerName} · Address: {order.deliveryAddress}
+                    </div>
+                    <div style={{ display: "flex", gap: 14, flexWrap: "wrap", fontSize: 12.5, color: "#102038", marginTop: 4 }}>
+                      <span><strong>Order Date:</strong> {formatOrderDate(order.orderDate || order.createdAt)}</span>
+                      <span><strong>Order Time:</strong> {formatOrderTime(order.orderDate || order.createdAt)}</span>
+                      <span><strong>Required Delivery:</strong> {formatDeliveryDate(order.deliveryDate)}</span>
                     </div>
                   </div>
                   <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                    <span className="pill-badge" style={{ background: "#e0e7ff", color: "#3730a3" }}>
+                    <span className="pill-badge" style={{ background: "#FAF7F2", color: "#102038", border: "1px solid #E5DDD0" }}>
                       Payment: {order.paymentStatus}
                     </span>
-                    <span className="pill-badge" style={{ background: "#fef3c7", color: "#92400e" }}>
+                    <span className="pill-badge" style={{ background: "#F3EDE2", color: "#9E7B3B" }}>
                       {order.status}
                     </span>
                   </div>

@@ -7,7 +7,7 @@ import buyerService from "../services/buyerService";
 import hamperService from "../services/hamperService";
 import orderService from "../services/orderService";
 import paymentService from "../services/paymentService";
-import quotationService from "../services/quotationService";
+import { getTodayDateInputMin, validateDeliveryDateValue } from "../utils/dateFormat";
 import { resolveProductImage } from "../utils/productVisuals";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
 
@@ -16,6 +16,8 @@ export default function Cart() {
   const {
     cart,
     cartSummary,
+    deliveryDate,
+    setDeliveryDate,
     updateCartQuantity,
     removeFromCart,
     clearCart,
@@ -100,57 +102,16 @@ export default function Cart() {
     }
   };
 
-  const handleRequestQuotation = async () => {
-    if (!ensureAuth()) return;
-    setError("");
-    setSubmitting(true);
-    try {
-      await quotationService.generateQuotation({ items: buildOrderItemsPayload() });
-      clearCart();
-      showToast("Formal quotation generated! Review and approve it anytime.", "success");
-      navigate("/quotations");
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to generate quotation.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCheckout = async (e) => {
-    e.preventDefault();
-    if (!ensureAuth()) return;
-    if (deliveryAddress.trim().length < 5) {
-      setError("Please enter a valid delivery address (at least 5 characters).");
-      return;
-    }
-
-    setError("");
-    setSubmitting(true);
-    try {
-      const qRes = await quotationService.generateQuotation({
-        items: buildOrderItemsPayload()
-      });
-      const quotationId = qRes?.data?.id || qRes?.quotation?.id;
-      await quotationService.acceptQuotation(quotationId);
-      await orderService.placeOrder({
-        quotationId,
-        deliveryAddress: deliveryAddress.trim()
-      });
-
-      clearCart();
-      showToast("Bulk order confirmed and inventory reserved!", "success");
-      navigate("/my-orders");
-    } catch (err) {
-      setError(err.response?.data?.message || "Checkout could not be completed.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleRazorpayCheckout = async () => {
+  const handleRazorpayCheckout = async (e) => {
+    if (e?.preventDefault) e.preventDefault();
     if (!ensureAuth()) return;
     if (deliveryAddress.trim().length < 5) {
       setError("Please enter or select a valid delivery address.");
+      return;
+    }
+    const dateError = validateDeliveryDateValue(deliveryDate);
+    if (dateError) {
+      setError(dateError);
       return;
     }
 
@@ -160,6 +121,7 @@ export default function Cart() {
       const orderRes = await orderService.checkoutDirect({
         items: buildOrderItemsPayload(),
         deliveryAddress: deliveryAddress.trim(),
+        deliveryDate,
         paymentMethod: "RAZORPAY"
       });
       const order = orderRes.order || orderRes.data;
@@ -494,7 +456,7 @@ export default function Cart() {
               <span>₹{cartSummary.grandTotal.toLocaleString("en-IN")}</span>
             </div>
 
-            <form onSubmit={handleCheckout} style={{ marginTop: 22 }}>
+            <form onSubmit={handleRazorpayCheckout} style={{ marginTop: 22 }}>
               {savedAddresses.length > 0 && (
                 <div style={{ marginBottom: 10 }}>
                   <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-subtle)" }}>
@@ -524,7 +486,7 @@ export default function Cart() {
               )}
 
               <label style={{ fontSize: 13, fontWeight: 700 }}>
-                Corporate Delivery Address
+                Corporate Delivery Address *
               </label>
               <textarea
                 rows={3}
@@ -534,16 +496,32 @@ export default function Cart() {
                 onChange={(e) => setDeliveryAddress(e.target.value)}
               />
 
+              <label htmlFor="cart-delivery-date" style={{ fontSize: 13, fontWeight: 700, display: "block" }}>
+                When do you need this to be delivered? *
+              </label>
+              <input
+                id="cart-delivery-date"
+                type="date"
+                required
+                min={getTodayDateInputMin()}
+                className="checkout-field"
+                value={deliveryDate}
+                onChange={(e) => {
+                  setError("");
+                  setDeliveryDate(e.target.value);
+                }}
+              />
+
               {combinedShipping.length > 0 && (
                 <div
                   style={{
                     marginBottom: 12,
                     padding: 12,
                     borderRadius: 12,
-                    background: "#ecfdf5",
-                    border: "1px solid #a7f3d0",
+                    background: "#EBF5F0",
+                    border: "1px solid rgba(22, 91, 63, 0.25)",
                     fontSize: 12.5,
-                    color: "#065f46"
+                    color: "#165B3F"
                   }}
                 >
                   <strong>♻ Combined Eco Shipping Available:</strong> {combinedShipping[0].suggestion}
@@ -552,10 +530,15 @@ export default function Cart() {
 
               <button
                 type="button"
-                className="btn btn-accent"
+                className="btn btn-gold"
                 style={{ width: "100%", marginBottom: 10, padding: "13px 18px", fontSize: 15 }}
                 onClick={() => {
                   if (!ensureAuth()) return;
+                  const dateError = validateDeliveryDateValue(deliveryDate);
+                  if (dateError) {
+                    setError(dateError);
+                    return;
+                  }
                   navigate("/checkout");
                 }}
               >
@@ -563,34 +546,14 @@ export default function Cart() {
               </button>
 
               <button
-                type="button"
+                type="submit"
                 className="btn btn-primary"
                 style={{ width: "100%", marginBottom: 10 }}
                 disabled={submitting}
-                onClick={handleRazorpayCheckout}
               >
-                {submitting ? "Processing..." : "Quick Pay Online (Skip 3D Gift Wrap)"}
-              </button>
-
-              <button
-                type="submit"
-                className="btn btn-outline"
-                style={{ width: "100%", marginBottom: 10 }}
-                disabled={submitting}
-              >
-                Place Corporate Order (Quotation Flow)
+                {submitting ? "Processing..." : "Place Bulk Order & Pay Online"}
               </button>
             </form>
-
-            <button
-              type="button"
-              className="btn btn-primary"
-              style={{ width: "100%", marginBottom: 10 }}
-              disabled={submitting}
-              onClick={handleRequestQuotation}
-            >
-              Generate Formal Quotation Only
-            </button>
 
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
               <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-subtle)" }}>

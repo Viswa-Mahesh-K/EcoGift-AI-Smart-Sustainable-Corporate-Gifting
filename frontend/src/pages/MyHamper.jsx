@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import hamperService from "../services/hamperService";
-import quotationService from "../services/quotationService";
 
 export default function MyHamper() {
   const navigate = useNavigate();
-  const { showToast } = useStore();
+  const { addToCart, showToast } = useStore();
   const [hampers, setHampers] = useState([]);
   const [quantities, setQuantities] = useState({});
-  const [generatingId, setGeneratingId] = useState(null);
+  const [addingId, setAddingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -24,20 +23,35 @@ export default function MyHamper() {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleGenerateQuotation = async (hamperId) => {
+  const handleAddHamperToCart = (hamper) => {
     setError("");
-    setGeneratingId(hamperId);
-    const hamperCount = Math.max(1, Number(quantities[hamperId]) || 1);
+    setAddingId(hamper.id);
+    const hamperCount = Math.max(1, Number(quantities[hamper.id]) || 1);
+    const items = hamper.items || [];
 
-    try {
-      await quotationService.generateQuotation({ hamperId, hamperCount });
-      showToast("Quotation generated with bulk pricing & GST!", "success");
-      navigate("/quotations");
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to generate quotation.");
-    } finally {
-      setGeneratingId(null);
+    if (items.length === 0) {
+      setError("This hamper does not contain any items.");
+      setAddingId(null);
+      return;
     }
+
+    items.forEach((item) => {
+      const unitQty = Math.max(1, Number(item.quantity) || 1) * hamperCount;
+      addToCart(
+        {
+          id: item.productId,
+          _id: item.productId,
+          name: item.productName || "Curated Gift Item",
+          price: Number(item.unitPrice) || 0,
+          imageUrl: item.imageUrl
+        },
+        unitQty
+      );
+    });
+
+    showToast(`Added ${hamperCount} × "${hamper.name}" to your cart!`, "success");
+    setAddingId(null);
+    navigate("/cart");
   };
 
   const handleDelete = async (id) => {
@@ -153,9 +167,9 @@ export default function MyHamper() {
                 <span
                   className="pill-badge"
                   style={{
-                    background: hamper.status === "QUOTED" ? "#F7EFE5" : "#E8F3EE",
-                    color: hamper.status === "QUOTED" ? "#C99A45" : "#064B35",
-                    borderColor: "#EADBC8"
+                    background: "#FAF7F2",
+                    color: hamper.status === "QUOTED" ? "#9E7B3B" : "#102038",
+                    borderColor: "#E5DDD0"
                   }}
                 >
                   {hamper.status || "SAVED"}
@@ -195,10 +209,10 @@ export default function MyHamper() {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={() => handleGenerateQuotation(hamper.id)}
-                  disabled={generatingId === hamper.id}
+                  onClick={() => handleAddHamperToCart(hamper)}
+                  disabled={addingId === hamper.id}
                 >
-                  {generatingId === hamper.id ? "Generating..." : "Generate Quotation →"}
+                  {addingId === hamper.id ? "Adding..." : "Add Hamper to Cart →"}
                 </button>
                 <Link to={`/create-hamper?edit=${hamper.id}`} className="btn btn-outline">
                   Edit Design

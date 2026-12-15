@@ -5,13 +5,12 @@ import authService from "../services/authService";
 import hamperService from "../services/hamperService";
 import orderService from "../services/orderService";
 import paymentService from "../services/paymentService";
-import quotationService from "../services/quotationService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 
 export default function BuyerDashboard() {
   const { cartSummary, showToast } = useStore();
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [hampers, setHampers] = useState([]);
-  const [quotations, setQuotations] = useState([]);
   const [orders, setOrders] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,11 +27,10 @@ export default function BuyerDashboard() {
     Promise.all([
       authService.getProfile().catch(() => null),
       hamperService.getAllHampers().catch(() => ({ hampers: [] })),
-      quotationService.getAllQuotations().catch(() => ({ quotations: [] })),
       orderService.getMyOrders().catch(() => ({ orders: [] })),
       paymentService.getMyPayments().catch(() => ({ payments: [] }))
     ])
-      .then(([profRes, hampRes, quotRes, ordRes, payRes]) => {
+      .then(([profRes, hampRes, ordRes, payRes]) => {
         if (!active) return;
         const u = profRes?.user || profRes?.data;
         if (u) {
@@ -45,7 +43,6 @@ export default function BuyerDashboard() {
           });
         }
         setHampers(hampRes?.hampers || hampRes?.data?.hampers || []);
-        setQuotations(quotRes?.quotations || quotRes?.data?.quotations || []);
         setOrders(ordRes?.orders || ordRes?.data?.orders || []);
         setPayments(payRes?.payments || payRes?.data?.payments || []);
       })
@@ -97,7 +94,7 @@ export default function BuyerDashboard() {
 
         .bd-kpis {
           display: grid;
-          grid-template-columns: repeat(5, 1fr);
+          grid-template-columns: repeat(4, 1fr);
           gap: 14px;
           margin-bottom: 24px;
         }
@@ -157,9 +154,7 @@ export default function BuyerDashboard() {
         }
 
         @media (max-width: 1100px) {
-          .bd-kpis {
-            grid-template-columns: repeat(3, 1fr);
-          }
+          .bd-kpis,
           .bd-nav-grid {
             grid-template-columns: repeat(2, 1fr);
           }
@@ -185,7 +180,7 @@ export default function BuyerDashboard() {
               marginBottom: 10
             }}
           >
-            Corporate Buyer Workspace
+            Corporate Buyer Dashboard
           </span>
           <h1 style={{ fontSize: "clamp(26px, 3vw, 34px)", color: "#FAF7F2", marginBottom: 6 }}>
             Welcome, {user?.name || "Buyer Partner"}
@@ -196,7 +191,7 @@ export default function BuyerDashboard() {
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <Link to="/products" className="btn btn-gold">
-            Browse Corporate Gifts
+            Browse Products
           </Link>
           <Link to="/recommendations" className="btn btn-outline">
             AI Recommendations ✦
@@ -214,11 +209,7 @@ export default function BuyerDashboard() {
           <strong>{loading ? "…" : hampers.length}</strong>
         </div>
         <div className="bd-kpi">
-          <span style={{ fontSize: 12, color: "#6E7480", fontWeight: 700 }}>My Quotations</span>
-          <strong>{loading ? "…" : quotations.length}</strong>
-        </div>
-        <div className="bd-kpi">
-          <span style={{ fontSize: 12, color: "#6E7480", fontWeight: 700 }}>Bulk Orders</span>
+          <span style={{ fontSize: 12, color: "#6E7480", fontWeight: 700 }}>My Orders</span>
           <strong>{loading ? "…" : orders.length}</strong>
         </div>
         <div className="bd-kpi">
@@ -230,66 +221,66 @@ export default function BuyerDashboard() {
       <section className="bd-nav-grid">
         <Link to="/products" className="bd-nav-card">
           <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            🛍️ Product Browsing
+            Browse Products
           </strong>
           <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Auto &amp; manual quantity ordering across approved eco gifts.
+            Select corporate gifts with automatic or manual cart addition.
           </span>
         </Link>
         <Link to="/recommendations" className="bd-nav-card">
           <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            ✦ AI Recommendations
+            AI Recommendations
           </strong>
           <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Budget, recipient &amp; sustainability-matched product bundles.
+            Eco-friendly corporate product recommendations by budget &amp; occasion.
           </span>
         </Link>
-        <Link to="/cart" className="bd-nav-card">
+        <Link to="/hamper-builder" className="bd-nav-card">
           <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            🛒 My Cart ({cartSummary.itemCount})
+            Custom Hamper Builder
           </strong>
           <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Review quantities, bulk discounts, 3D gift wrap &amp; checkout.
-          </span>
-        </Link>
-        <Link to="/my-hamper" className="bd-nav-card">
-          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            🎁 My Hampers ({hampers.length})
-          </strong>
-          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Build, save, preview in 3D, or request hamper quotations.
-          </span>
-        </Link>
-        <Link to="/quotations" className="bd-nav-card">
-          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            📄 My Quotations ({quotations.length})
-          </strong>
-          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Download PDFs, approve/reject quotes &amp; place bulk orders.
-          </span>
-        </Link>
-        <Link to="/orders" className="bd-nav-card">
-          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            📦 My Orders ({orders.length})
-          </strong>
-          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Track deliveries, pay pending orders &amp; download tax invoices.
-          </span>
-        </Link>
-        <Link to="/profile" className="bd-nav-card">
-          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            💳 Payment History ({payments.length})
-          </strong>
-          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            View Razorpay &amp; transaction receipts and saved addresses.
+            Combine products, select ribbon &amp; box colours, and save hampers.
           </span>
         </Link>
         <Link to="/3d-unboxing" className="bd-nav-card">
           <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
-            ▶ 3D Unboxing Studio
+            3D Gift Unboxing
           </strong>
           <span style={{ fontSize: 12.5, color: "#6E7480" }}>
-            Customize box colour, silk ribbon &amp; play fullscreen reveal.
+            Preview customized box, silk ribbon &amp; greeting card in fullscreen 3D.
+          </span>
+        </Link>
+        <Link to="/cart" className="bd-nav-card">
+          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
+            My Cart ({cartSummary.itemCount})
+          </strong>
+          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
+            Review quantities, pick your required delivery date &amp; checkout.
+          </span>
+        </Link>
+        <Link to="/my-hamper" className="bd-nav-card">
+          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
+            Saved Hampers ({hampers.length})
+          </strong>
+          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
+            View, edit, and preview your custom corporate gift hampers.
+          </span>
+        </Link>
+        <Link to="/orders" className="bd-nav-card">
+          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
+            My Orders ({orders.length})
+          </strong>
+          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
+            Track order date, time, delivery date, status &amp; tax invoices.
+          </span>
+        </Link>
+        <Link to="/profile" className="bd-nav-card">
+          <strong style={{ display: "block", fontSize: 16, color: "#102038", marginBottom: 4 }}>
+            My Profile
+          </strong>
+          <span style={{ fontSize: 12.5, color: "#6E7480" }}>
+            Manage addresses, payment history ({payments.length}), and notifications.
           </span>
         </Link>
       </section>
@@ -314,6 +305,8 @@ export default function BuyerDashboard() {
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: 10,
                       padding: "12px 14px",
                       borderRadius: 12,
                       background: "#FAF7F2",
@@ -323,13 +316,17 @@ export default function BuyerDashboard() {
                     <div>
                       <strong style={{ fontSize: 14 }}>{o.orderNumber}</strong>
                       <div style={{ fontSize: 12, color: "#6E7480" }}>
-                        {o.quantity || o.items?.length || 0} unit(s) · Pay: {o.paymentStatus}
+                        Ordered: {formatOrderDate(o.createdAt || o.orderDate)} at{" "}
+                        {formatOrderTime(o.createdAt || o.orderDate)}
+                      </div>
+                      <div style={{ fontSize: 12, color: "#102038", fontWeight: 600 }}>
+                        Delivery Date: {formatDeliveryDate(o.deliveryDate)}
                       </div>
                     </div>
                     <div style={{ textAlign: "right" }}>
                       <strong>₹{Number(o.totalAmount || 0).toLocaleString("en-IN")}</strong>
                       <div style={{ fontSize: 11.5, fontWeight: 700, color: "#9E7B3B" }}>
-                        {o.status}
+                        {o.status} · {o.paymentStatus}
                       </div>
                     </div>
                   </div>
@@ -342,7 +339,7 @@ export default function BuyerDashboard() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <h2 style={{ fontSize: 20 }}>Payment History</h2>
               <Link to="/profile" style={{ fontSize: 13, fontWeight: 700, color: "#9E7B3B" }}>
-                Full Account Center →
+                Account Center →
               </Link>
             </div>
             {payments.length === 0 ? (

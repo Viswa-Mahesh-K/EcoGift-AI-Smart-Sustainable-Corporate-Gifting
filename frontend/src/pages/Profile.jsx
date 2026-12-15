@@ -189,16 +189,14 @@ export default function Profile() {
             </div>
 
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 }}>
+              <Link to="/buyer/dashboard" className="btn btn-primary">Buyer Dashboard</Link>
+              <Link to="/products" className="btn btn-outline">Browse Products</Link>
+              <Link to="/recommendations" className="btn btn-outline">AI Recommendations</Link>
+              <Link to="/hamper-builder" className="btn btn-outline">Custom Hamper Builder</Link>
+              <Link to="/3d-unboxing" className="btn btn-outline">3D Gift Unboxing</Link>
+              <Link to="/my-hamper" className="btn btn-outline">Saved Hampers</Link>
+              <Link to="/orders" className="btn btn-outline">My Orders</Link>
               <Link to="/wishlist" className="btn btn-outline">My Wishlist</Link>
-              <Link to="/my-hamper" className="btn btn-outline">My Hampers</Link>
-              <Link to="/quotations" className="btn btn-outline">My Quotations</Link>
-              <Link to="/orders" className="btn btn-primary">My Orders</Link>
-              <Link to="/scheduled-gifts" className="btn btn-outline">Scheduled Gifts</Link>
-              <Link to="/memories" className="btn btn-outline">Gift Memory Vault</Link>
-              <Link to="/negotiations" className="btn btn-outline">Price Negotiations</Link>
-              <Link to="/returns" className="btn btn-outline">Returns & Refunds</Link>
-              <Link to="/compatibility" className="btn btn-outline">Compatibility Checker</Link>
-              <Link to="/rooms" className="btn btn-outline">Live Shopping Rooms</Link>
               {user.role === "SELLER" && (
                 <Link to="/seller/dashboard" className="btn btn-accent">Seller Hub →</Link>
               )}
@@ -373,8 +371,8 @@ export default function Profile() {
                   style={{
                     padding: 14,
                     borderRadius: 12,
-                    background: n.isRead ? "var(--cream)" : "#eef2ff",
-                    border: "1px solid var(--border)"
+                    background: n.isRead ? "var(--cream)" : "#FAF7F2",
+                    border: n.isRead ? "1px solid var(--border)" : "1px solid #C8A45D"
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5 }}>

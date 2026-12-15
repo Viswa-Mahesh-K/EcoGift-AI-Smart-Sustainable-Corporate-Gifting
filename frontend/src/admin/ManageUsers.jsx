@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import adminService from "../services/adminService";
 import AdminLayout from "./AdminLayout";
 
 export default function ManageUsers() {
   const { showToast } = useStore();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const roleFilter = (searchParams.get("role") || "").toUpperCase();
   const [users, setUsers] = useState([]);
-  const [roleFilter, setRoleFilter] = useState("");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -86,7 +88,12 @@ export default function ManageUsers() {
               key={tab.val || "ALL"}
               type="button"
               className={`btn btn-sm ${roleFilter === tab.val ? "btn-primary" : "btn-outline"}`}
-              onClick={() => setRoleFilter(tab.val)}
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                if (tab.val) next.set("role", tab.val);
+                else next.delete("role");
+                setSearchParams(next, { replace: true });
+              }}
             >
               {tab.label}
             </button>

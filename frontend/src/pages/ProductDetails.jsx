@@ -9,6 +9,7 @@ import {
   resolveProductGallery,
   resolveProductImage
 } from "../utils/productVisuals";
+import { getTodayDateInputMin, validateDeliveryDateValue } from "../utils/dateFormat";
 
 const SAMPLE_REVIEWS = [
   {
@@ -26,7 +27,7 @@ const SAMPLE_REVIEWS = [
 export default function ProductDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { cart, addToCart, setCartItemQuantity, toggleWishlist, isWishlisted } = useStore();
+  const { cart, deliveryDate, setDeliveryDate, addToCart, setCartItemQuantity, toggleWishlist, isWishlisted } = useStore();
 
   const [product, setProduct] = useState(null);
   const [sustainability, setSustainability] = useState(null);
@@ -183,6 +184,13 @@ export default function ProductDetails() {
       setQtyError(`Enter a quantity between 1 and ${maxStock}.`);
       return;
     }
+    if (deliveryDate) {
+      const dateErr = validateDeliveryDateValue(deliveryDate);
+      if (dateErr) {
+        setQtyError(dateErr);
+        return;
+      }
+    }
     const ok = addToCart({ ...product, image: resolveProductImage(product) }, parsed);
     if (ok) navigate("/cart");
   };
@@ -278,8 +286,8 @@ export default function ProductDetails() {
           margin: 18px 0;
           padding: 16px 18px;
           border-radius: 16px;
-          background: linear-gradient(135deg, #f5f3ff, #fff7ed);
-          border: 1px solid rgba(79, 70, 229, 0.14);
+          background: linear-gradient(135deg, #FAF7F2, #F3EDE2);
+          border: 1px solid rgba(200, 164, 93, 0.35);
         }
 
         .pd-eco-meter {
@@ -301,7 +309,7 @@ export default function ProductDetails() {
         .pd-meter-fill {
           height: 100%;
           border-radius: 999px;
-          background: linear-gradient(90deg, #064B35, #C99A45);
+          background: linear-gradient(90deg, #102038, #C8A45D);
         }
 
         .pd-qty-row {
@@ -481,7 +489,7 @@ export default function ProductDetails() {
           </div>
 
           {product.story && (
-            <div style={{ padding: 14, borderRadius: 12, background: "#eef2ff", fontSize: 13.5, marginBottom: 16 }}>
+            <div style={{ padding: 14, borderRadius: 12, background: "#FAF7F2", border: "1px solid #E5DDD0", fontSize: 13.5, marginBottom: 16 }}>
               <strong>Artisan & Product Story:</strong> {product.story}
             </div>
           )}
@@ -568,6 +576,45 @@ export default function ProductDetails() {
             )}
           </div>
 
+          <div
+            style={{
+              padding: "14px 16px",
+              borderRadius: 14,
+              background: "#FAF7F2",
+              border: "1px solid #E5DDD0",
+              marginBottom: 18
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <div>
+                <label htmlFor="product-delivery-date" style={{ fontSize: 13, fontWeight: 700, color: "#102038", display: "block" }}>
+                  When do you need this to be delivered?
+                </label>
+                <span style={{ fontSize: 12, color: "#6E7480" }}>
+                  Select your preferred corporate delivery date (saved with your order)
+                </span>
+              </div>
+              <input
+                id="product-delivery-date"
+                type="date"
+                min={getTodayDateInputMin()}
+                value={deliveryDate}
+                onChange={(e) => {
+                  setQtyError("");
+                  setDeliveryDate(e.target.value);
+                }}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: 10,
+                  border: "1.5px solid #C8A45D",
+                  background: "#FFFFFF",
+                  fontWeight: 600,
+                  fontSize: 13.5
+                }}
+              />
+            </div>
+          </div>
+
           <div className="pd-actions">
             <button type="button" className="btn btn-primary" onClick={handleAddToCart}>
               + Add to Cart
@@ -580,16 +627,13 @@ export default function ProductDetails() {
               className="btn btn-outline"
               onClick={() => toggleWishlist(product)}
             >
-              {liked ? "❤️ Wishlisted" : "🤍 Wishlist"}
+              {liked ? "♥ Wishlisted" : "♡ Wishlist"}
             </button>
-            <Link to="/create-hamper" className="btn btn-navy">
+            <Link to={`/create-hamper?addProduct=${product.id}`} className="btn btn-navy">
               Add to Custom Hamper
             </Link>
             <Link to={`/customize/${product.id}`} className="btn btn-outline">
-              ✨ Customize in 3D Studio
-            </Link>
-            <Link to={`/negotiations?productId=${product.id}`} className="btn btn-outline">
-              💬 Make Price Offer
+              Customize in 3D Studio
             </Link>
           </div>
         </div>

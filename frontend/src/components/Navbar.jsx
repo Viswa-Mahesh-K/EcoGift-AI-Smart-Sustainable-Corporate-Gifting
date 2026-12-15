@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
 import buyerService from "../services/buyerService";
@@ -25,16 +25,13 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [notifOpen, setNotifOpen] = useState(false);
-  const [ideasOpen, setIdeasOpen] = useState(false);
   const [authMenuOpen, setAuthMenuOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [, setAuthTick] = useState(0);
 
   const { cartSummary, showToast } = useStore();
-  const location = useLocation();
   const navigate = useNavigate();
   const notifRef = useRef(null);
-  const ideasRef = useRef(null);
   const authRef = useRef(null);
 
   useEffect(() => {
@@ -66,7 +63,6 @@ export default function Navbar() {
   useEffect(() => {
     const closeOutside = (e) => {
       if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
-      if (ideasRef.current && !ideasRef.current.contains(e.target)) setIdeasOpen(false);
       if (authRef.current && !authRef.current.contains(e.target)) setAuthMenuOpen(false);
     };
     document.addEventListener("mousedown", closeOutside);
@@ -75,7 +71,6 @@ export default function Navbar() {
 
   const closeAllMenus = () => {
     setMenuOpen(false);
-    setIdeasOpen(false);
     setNotifOpen(false);
     setAuthMenuOpen(false);
   };
@@ -97,18 +92,6 @@ export default function Navbar() {
     navigate(q ? `/products?q=${encodeURIComponent(q)}` : "/products");
   };
 
-  const handleAnchorNav = (sectionId) => {
-    closeAllMenus();
-    if (location.pathname !== "/") {
-      navigate(`/#${sectionId}`);
-      setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-      }, 150);
-      return;
-    }
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
-  };
-
   const handleMarkAllRead = async () => {
     try {
       await buyerService.markAllNotificationsRead();
@@ -121,35 +104,34 @@ export default function Navbar() {
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
   const sellerLinks = [
-    { name: "Seller Hub", path: "/seller/dashboard" },
-    { name: "Growth Advisor", path: "/seller/growth" },
-    { name: "My Products", path: "/seller/products" },
-    { name: "Orders", path: "/seller/orders" },
-    { name: "Earnings", path: "/seller/earnings" }
+    { name: "Dashboard", path: "/seller/dashboard" },
+    { name: "Add Products", path: "/seller/products?action=add" },
+    { name: "Manage Products", path: "/seller/products" },
+    { name: "My Orders", path: "/seller/orders" },
+    { name: "Sales", path: "/seller/earnings" },
+    { name: "Profile", path: "/seller/profile" }
   ];
 
   const adminLinks = [
-    { name: "Admin Hub", path: "/admin/dashboard" },
+    { name: "Dashboard", path: "/admin/dashboard" },
     { name: "Users", path: "/admin/users" },
     { name: "Approvals", path: "/admin/approvals" },
     { name: "Products", path: "/admin/products" },
     { name: "Orders", path: "/admin/orders" },
-    { name: "Quotations", path: "/admin/quotations" }
+    { name: "Inventory", path: "/admin/inventory" },
+    { name: "Payments", path: "/admin/payments" }
   ];
 
-  const giftingIdeasLinks = [
-    { name: "AI Gift Advisor", path: "/recommendations", desc: "Personalized eco-friendly bundles" },
-    { name: "Hamper Studio", path: "/hamper-builder", desc: "Build custom corporate hampers" },
-    { name: "3D Unbox Preview", path: "/3d-unboxing", desc: "Interactive fullscreen unboxing" },
-    { name: "Gift Detective", path: "/gift-detective", desc: "AI occasion curator" },
-    { name: "Shop by Mood", path: "/shop-by-mood", desc: "Curated emotion collections" },
-    { name: "Compatibility Check", path: "/compatibility", desc: "Pair items gracefully" },
-    { name: "Collaborative Rooms", path: "/rooms", desc: "Group gifting together" },
+  const buyerLinks = [
+    ...(loggedIn ? [{ name: "Dashboard", path: "/buyer/dashboard" }] : [{ name: "Home", path: "/" }]),
+    { name: "Browse Products", path: "/products" },
+    { name: "AI Recommendations", path: "/recommendations" },
+    { name: "Custom Hamper Builder", path: "/hamper-builder" },
+    { name: "3D Gift Unboxing", path: "/3d-unboxing" },
     ...(loggedIn
       ? [
-          { name: "Buyer Dashboard", path: "/buyer/dashboard", desc: "Orders, quotes & saved hampers" },
-          { name: "Scheduled Surprises", path: "/scheduled-gifts", desc: "Plan corporate milestones" },
-          { name: "Gift Memory Vault", path: "/memories", desc: "Keepsake digital albums" }
+          { name: "My Orders", path: "/orders" },
+          { name: "My Profile", path: "/profile" }
         ]
       : [])
   ];
@@ -254,25 +236,21 @@ export default function Navbar() {
           display: flex;
           align-items: center;
           gap: 16px;
+          flex-wrap: wrap;
         }
 
-        .ci-links a,
-        .ci-nav-btn {
+        .ci-links a {
           text-decoration: none;
-          background: none;
-          border: none;
           padding: 6px 2px;
           font-size: 13px;
           font-weight: 600;
           color: #1B2330;
           white-space: nowrap;
           position: relative;
-          cursor: pointer;
           transition: color 0.2s ease;
         }
 
-        .ci-links a::after,
-        .ci-nav-btn::after {
+        .ci-links a::after {
           content: "";
           position: absolute;
           left: 0;
@@ -284,14 +262,12 @@ export default function Navbar() {
         }
 
         .ci-links a:hover,
-        .ci-links a.active,
-        .ci-nav-btn:hover {
+        .ci-links a.active {
           color: #9E7B3B;
         }
 
         .ci-links a:hover::after,
-        .ci-links a.active::after,
-        .ci-nav-btn:hover::after {
+        .ci-links a.active::after {
           width: 100%;
         }
 
@@ -433,26 +409,6 @@ export default function Navbar() {
           border: 1px solid rgba(200, 164, 93, 0.45);
         }
 
-        .ci-quote-cta {
-          padding: 9px 15px;
-          border-radius: 10px;
-          border: 1px solid #C8A45D;
-          background: #C8A45D;
-          color: #102038;
-          font-size: 12.5px;
-          font-weight: 700;
-          text-decoration: none;
-          cursor: pointer;
-          white-space: nowrap;
-          transition: background 0.2s ease, color 0.2s ease;
-        }
-
-        .ci-quote-cta:hover {
-          background: #9E7B3B;
-          border-color: #9E7B3B;
-          color: #FFFFFF;
-        }
-
         .ci-primary-cta {
           padding: 9px 14px;
           border-radius: 10px;
@@ -487,17 +443,16 @@ export default function Navbar() {
           display: none;
         }
 
-        @media (max-width: 1220px) {
+        @media (max-width: 1180px) {
           .ci-links {
             gap: 11px;
           }
-          .ci-links a,
-          .ci-nav-btn {
+          .ci-links a {
             font-size: 12.5px;
           }
         }
 
-        @media (max-width: 1060px) {
+        @media (max-width: 1020px) {
           .ci-menu-toggle {
             display: grid;
             place-items: center;
@@ -541,7 +496,7 @@ export default function Navbar() {
       <div className="ci-promo">
         <span className="ci-promo-tag">Corporate Impressions</span>
         <span>
-          Bespoke Sustainable B2B Gifting • Automated GST Quotations • Custom Branding &amp; 3D Unboxing
+          Bespoke Sustainable B2B Gifting • AI Curation • Custom Hampers &amp; 3D Unboxing
         </span>
       </div>
 
@@ -564,69 +519,23 @@ export default function Navbar() {
           </Link>
 
           <nav className={`ci-links ${menuOpen ? "open" : ""}`}>
-            {role === "SELLER" ? (
-              sellerLinks.map((link) => (
-                <NavLink key={link.path} to={link.path} onClick={closeAllMenus}>
-                  {link.name}
-                </NavLink>
-              ))
-            ) : role === "ADMIN" ? (
-              adminLinks.map((link) => (
-                <NavLink key={link.path} to={link.path} onClick={closeAllMenus}>
-                  {link.name}
-                </NavLink>
-              ))
-            ) : (
-              <>
-                <NavLink to="/" end onClick={closeAllMenus}>
-                  Home
-                </NavLink>
-                <NavLink to="/products" onClick={closeAllMenus}>
-                  Corporate Gifts
-                </NavLink>
-                <button type="button" className="ci-nav-btn" onClick={() => handleAnchorNav("solutions")}>
-                  Solutions
-                </button>
-                <button type="button" className="ci-nav-btn" onClick={() => handleAnchorNav("industries")}>
-                  Industries
-                </button>
-                <button type="button" className="ci-nav-btn" onClick={() => handleAnchorNav("about")}>
-                  About Us
-                </button>
-                <button type="button" className="ci-nav-btn" onClick={() => handleAnchorNav("resources")}>
-                  Resources
-                </button>
-                <button type="button" className="ci-nav-btn" onClick={() => handleAnchorNav("contact")}>
-                  Contact
-                </button>
-
-                <div className="ci-dropdown-wrap" ref={ideasRef}>
-                  <button
-                    type="button"
-                    className="ci-nav-btn"
-                    onClick={() => setIdeasOpen((v) => !v)}
-                  >
-                    Studio &amp; AI ▾
-                  </button>
-
-                  {ideasOpen && (
-                    <div className="ci-dropdown-menu">
-                      {giftingIdeasLinks.map((item) => (
-                        <Link
-                          key={item.path}
-                          to={item.path}
-                          className="ci-dropdown-item"
-                          onClick={closeAllMenus}
-                        >
-                          <strong>{item.name}</strong>
-                          <span>{item.desc}</span>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
+            {role === "SELLER"
+              ? sellerLinks.map((link) => (
+                  <NavLink key={link.path} to={link.path} onClick={closeAllMenus}>
+                    {link.name}
+                  </NavLink>
+                ))
+              : role === "ADMIN"
+                ? adminLinks.map((link) => (
+                    <NavLink key={link.path} to={link.path} onClick={closeAllMenus}>
+                      {link.name}
+                    </NavLink>
+                  ))
+                : buyerLinks.map((link) => (
+                    <NavLink key={link.path} to={link.path} end={link.path === "/"} onClick={closeAllMenus}>
+                      {link.name}
+                    </NavLink>
+                  ))}
 
             <div className="ci-mobile-extra">
               {loggedIn ? (
@@ -650,15 +559,6 @@ export default function Navbar() {
                     Seller Register
                   </Link>
                 </>
-              )}
-              {role !== "ADMIN" && role !== "SELLER" && (
-                <Link
-                  to={loggedIn ? "/quotations" : "/create-hamper"}
-                  className="btn btn-gold btn-sm"
-                  onClick={closeAllMenus}
-                >
-                  Request a Quote
-                </Link>
               )}
             </div>
           </nav>
@@ -727,7 +627,7 @@ export default function Navbar() {
             )}
 
             {role !== "ADMIN" && role !== "SELLER" && (
-              <Link to="/cart" className="ci-icon-btn" aria-label="Shopping Cart" title="Shopping Cart">
+              <Link to="/cart" className="ci-icon-btn" aria-label="My Cart" title="My Cart">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
                   <line x1="3" y1="6" x2="21" y2="6" />
@@ -736,16 +636,6 @@ export default function Navbar() {
                 {cartSummary.itemCount > 0 && (
                   <span className="ci-badge">{cartSummary.itemCount}</span>
                 )}
-              </Link>
-            )}
-
-            {role !== "ADMIN" && role !== "SELLER" && (
-              <Link
-                to={loggedIn ? "/quotations" : "/create-hamper"}
-                className="ci-quote-cta ci-desktop-only"
-                onClick={closeAllMenus}
-              >
-                Request a Quote
               </Link>
             )}
 
@@ -776,16 +666,12 @@ export default function Navbar() {
                 {authMenuOpen && (
                   <div className="ci-dropdown-menu" style={{ left: "auto", right: 0 }}>
                     <Link to="/register" className="ci-dropdown-item" onClick={closeAllMenus}>
-                      <strong>Corporate Buyer Registration</strong>
-                      <span>Order bulk gifts, hampers &amp; quotations</span>
+                      <strong>Buyer Registration</strong>
+                      <span>Order bulk gifts, hampers &amp; sustainable products</span>
                     </Link>
                     <Link to="/register/seller" className="ci-dropdown-item" onClick={closeAllMenus}>
-                      <strong>Seller Partner Registration</strong>
+                      <strong>Seller Registration</strong>
                       <span>List sustainable corporate gift products</span>
-                    </Link>
-                    <Link to="/login?role=ADMIN" className="ci-dropdown-item" onClick={closeAllMenus}>
-                      <strong>Admin Portal Sign In</strong>
-                      <span>Platform governance &amp; approvals</span>
                     </Link>
                   </div>
                 )}

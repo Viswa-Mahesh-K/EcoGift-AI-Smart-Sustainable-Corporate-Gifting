@@ -242,6 +242,59 @@ export const adminLogin = async (req, res) => {
 };
 
 /**
+ * POST /api/auth/admin/setup
+ * Protected administrator setup endpoint:
+ * - Never allows unrestricted public admin creation once an administrator exists.
+ * - Requires ADMIN_SETUP_KEY when configured, or rejects if an admin is already initialized.
+ */
+export const setupAdminAccount = async (req, res) => {
+  const { name, email, password, confirmPassword, setupKey = "" } = req.body;
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+
+  if (confirmPassword !== undefined && password !== confirmPassword) {
+    throw new AppError("Password and confirm password do not match.", 400);
+  }
+
+  const configuredSetupKey = (process.env.ADMIN_SETUP_KEY || "").trim();
+  const existingAdminCount = await User.countDocuments({ role: "ADMIN" });
+
+  if (existingAdminCount > 0) {
+    if (!configuredSetupKey || setupKey.trim() !== configuredSetupKey) {
+      throw new AppError(
+        "Administrator setup is restricted. An administrator account is already configured.",
+        403
+      );
+    }
+  } else if (configuredSetupKey && setupKey.trim() !== configuredSetupKey) {
+    throw new AppError("Invalid administrator setup key.", 403);
+  }
+
+  const existingUser = await User.findOne({ email: normalizedEmail });
+  if (existingUser) {
+    throw new AppError("An account with this email already exists.", 409);
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+  const adminUser = await User.create({
+    name: name.trim(),
+    email: normalizedEmail,
+    password: hashedPassword,
+    role: "ADMIN",
+    companyName: "Corporate Impressions Platform",
+    sellerStatus: "NOT_APPLICABLE",
+    isActive: true
+  });
+
+  const userJson = adminUser.toJSON();
+  res.status(201).json({
+    success: true,
+    message: "Administrator account initialized successfully. Please sign in.",
+    user: userJson,
+    data: { user: userJson }
+  });
+};
+
+/**
  * GET /api/auth/me | GET /api/auth/profile
  * Return the authenticated user's profile.
  */

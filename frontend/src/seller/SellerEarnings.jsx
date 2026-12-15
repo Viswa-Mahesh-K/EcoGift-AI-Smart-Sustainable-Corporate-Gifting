@@ -82,11 +82,11 @@ export default function SellerEarnings() {
         }}
       >
         {[
-          { label: "Gross Sales", val: summary.totalGrossSales, bg: "#FFF8F1", color: "#064B35" },
+          { label: "Gross Sales", val: summary.totalGrossSales, bg: "#FFFDF9", color: "#102038" },
           { label: "Platform Commission", val: summary.totalCommission, bg: "#FBEAEA", color: "#9F2D2D" },
-          { label: "Net Earnings", val: summary.totalNetEarnings, bg: "#E8F3EE", color: "#064B35" },
-          { label: "Available to Request", val: summary.pendingBalance, bg: "#F7EFE5", color: "#C99A45" },
-          { label: "Completed Payouts", val: summary.paidBalance, bg: "#E8F3EE", color: "#0B3829" }
+          { label: "Net Earnings", val: summary.totalNetEarnings, bg: "#EEF5F0", color: "#102038" },
+          { label: "Available to Request", val: summary.pendingBalance, bg: "#FAF7F2", color: "#9E7B3B" },
+          { label: "Completed Payouts", val: summary.paidBalance, bg: "#F3EDE2", color: "#102038" }
         ].map((card) => (
           <div
             key={card.label}

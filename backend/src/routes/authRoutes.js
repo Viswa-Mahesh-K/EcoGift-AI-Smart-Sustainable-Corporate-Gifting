@@ -7,6 +7,7 @@ import {
   login,
   register,
   registerSeller,
+  setupAdminAccount,
   updateProfile
 } from "../controllers/authController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
@@ -128,6 +129,17 @@ router.post(
 );
 router.post("/login", authLimiter, loginValidation, validateRequest, login);
 router.post("/admin/login", authLimiter, loginValidation, validateRequest, adminLogin);
+router.post(
+  "/admin/setup",
+  authLimiter,
+  [
+    body("name").trim().notEmpty().withMessage("Administrator name is required."),
+    body("email").trim().isEmail().withMessage("Valid administrator email is required."),
+    body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters long.")
+  ],
+  validateRequest,
+  setupAdminAccount
+);
 
 router.get("/me", authenticate, getProfile);
 router.get("/profile", authenticate, getProfile);

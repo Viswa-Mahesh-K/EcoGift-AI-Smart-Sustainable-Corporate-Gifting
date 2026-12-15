@@ -202,28 +202,28 @@ const buildFallbackProductTexture = (name, category, price) => {
   const ctx = canvas.getContext("2d");
 
   const grad = ctx.createLinearGradient(0, 0, 360, 360);
-  grad.addColorStop(0, "#0B3829");
-  grad.addColorStop(1, "#064B35");
+  grad.addColorStop(0, "#102038");
+  grad.addColorStop(1, "#182B49");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 360, 360);
 
-  ctx.fillStyle = "#FFF8F1";
+  ctx.fillStyle = "#FAF7F2";
   ctx.fillRect(16, 16, 328, 328);
 
-  ctx.fillStyle = "#F7EFE5";
+  ctx.fillStyle = "#F3EDE2";
   ctx.fillRect(24, 24, 312, 210);
-  ctx.fillStyle = "#C99A45";
+  ctx.fillStyle = "#C8A45D";
   ctx.textAlign = "center";
   ctx.font = "bold 20px Georgia, serif";
   ctx.fillText(String(category || "Luxury Selection").slice(0, 24), 180, 118);
 
-  ctx.fillStyle = "#252525";
+  ctx.fillStyle = "#1B2330";
   ctx.font = "bold 22px Georgia, serif";
   const words = wrapLines(ctx, name || "Curated Gift", 290).slice(0, 2);
   words.forEach((ln, i) => ctx.fillText(ln, 180, 266 + i * 28));
 
   if (price) {
-    ctx.fillStyle = "#064B35";
+    ctx.fillStyle = "#102038";
     ctx.font = "bold 20px sans-serif";
     ctx.fillText(`₹${Number(price).toLocaleString("en-IN")}`, 180, 326);
   }
@@ -236,8 +236,8 @@ const buildFallbackProductTexture = (name, category, price) => {
 
 export default function ThreeGiftBox({
   isOpen = false,
-  boxColor = "#064B35",
-  ribbonColor = "#C99A45",
+  boxColor = "#102038",
+  ribbonColor = "#C8A45D",
   wrapStyle = "Classic",
   boxSize = "MEDIUM",
   items = [],
@@ -1016,17 +1016,17 @@ export default function ThreeGiftBox({
               width: "100vw",
               height: "100vh",
               zIndex: 99999,
-              background: "radial-gradient(circle at 50% 42%, #0e4a35 0%, #052118 84%)",
+              background: "radial-gradient(circle at 50% 42%, #182B49 0%, #0A1526 84%)",
               display: "flex",
               flexDirection: "column",
               overflow: "hidden"
             }
           : {
               borderRadius: 20,
-              background: "radial-gradient(circle at 50% 35%, #0d4633 0%, #07261c 80%)",
+              background: "radial-gradient(circle at 50% 35%, #182B49 0%, #0D1B30 80%)",
               overflow: "hidden",
-              border: "1px solid rgba(201, 154, 69, 0.4)",
-              boxShadow: "0 14px 34px rgba(11, 56, 41, 0.16)"
+              border: "1px solid rgba(200, 164, 93, 0.45)",
+              boxShadow: "0 14px 34px rgba(16, 32, 56, 0.2)"
             }
       }
     >

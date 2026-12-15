@@ -49,6 +49,16 @@ const authService = {
     return data;
   },
 
+  // Protected first-time / authorized admin registration setup
+  setupAdmin: async (payload) => {
+    const response = await API.post("/auth/admin/setup", payload);
+    const data = response.data;
+    const token = data.token || data.accessToken;
+    if (token) localStorage.setItem("token", token);
+    if (data.user) localStorage.setItem("user", JSON.stringify(data.user));
+    return data;
+  },
+
   // Get logged-in user profile
   getProfile: async () => {
     const response = await API.get("/auth/profile");

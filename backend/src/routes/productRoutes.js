@@ -103,18 +103,18 @@ router.post("/sustainability/cart-check", checkCartCombinedShipping);
 router.get("/:id/sustainability", productIdValidation, validateRequest, getProductSustainability);
 router.get("/:id", productIdValidation, validateRequest, getProductById);
 
-// Admin & Seller product & image management endpoints
+// Seller product & image creation endpoints (Admins review/approve, Sellers create)
 router.post(
   "/upload",
   authenticate,
-  authorizeRoles("ADMIN", "SELLER"),
+  authorizeRoles("SELLER"),
   uploadMultipleImages,
   uploadProductImage
 );
 router.post(
   "/",
   authenticate,
-  authorizeRoles("ADMIN", "SELLER"),
+  authorizeRoles("SELLER"),
   optionalImageUpload,
   createProductValidation,
   validateRequest,

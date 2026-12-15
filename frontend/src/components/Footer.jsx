@@ -126,8 +126,8 @@ export default function Footer() {
               Corporate <span>Impressions</span>
             </div>
             <p className="ci-footer-desc">
-              A luxury B2B corporate gifting house crafting bespoke sustainable hampers, automated GST
-              quotations, and interactive 3D gift presentations for distinguished organizations.
+              A luxury B2B corporate gifting house crafting bespoke sustainable hampers, bulk order
+              fulfillment, and interactive 3D gift presentations for distinguished organizations.
             </p>
             <div className="ci-footer-badges">
               <span className="ci-footer-chip">Eco-Certified</span>
@@ -147,12 +147,12 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3>Account &amp; Portals</h3>
+            <h3>Account &amp; Orders</h3>
             <div className="ci-footer-links">
               <Link to="/register">Buyer Registration</Link>
               <Link to="/register/seller">Seller Registration</Link>
-              <Link to="/quotations">Request &amp; View Quotes</Link>
               <Link to="/orders">Bulk Order Tracking</Link>
+              <Link to="/admin/register">Admin Setup</Link>
             </div>
           </div>
 

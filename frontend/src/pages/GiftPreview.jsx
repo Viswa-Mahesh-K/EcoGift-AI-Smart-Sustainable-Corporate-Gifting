@@ -59,17 +59,17 @@ export default function GiftPreview() {
 
   return (
     <main className="page-shell">
-      <div className="surface-card" style={{ padding: 28, marginBottom: 20, background: "linear-gradient(135deg, #0B3829, #064B35)", border: "1px solid rgba(201,154,69,0.45)", color: "#FFF8F1" }}>
+      <div className="surface-card" style={{ padding: 28, marginBottom: 20, background: "linear-gradient(135deg, #102038, #182B49)", border: "1px solid rgba(200,164,93,0.45)", color: "#FAF7F2" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
           <div>
-            <span className="pill-badge" style={{ background: "rgba(255,248,241,0.12)", borderColor: "rgba(201,154,69,0.5)", color: "#C99A45", marginBottom: 8 }}>
+            <span className="pill-badge" style={{ background: "rgba(255,253,249,0.12)", borderColor: "rgba(200,164,93,0.5)", color: "#C8A45D", marginBottom: 8 }}>
               Digital 3D Gift Presentation · {preview.occasion || "Special Occasion"}
             </span>
-            <h1 style={{ fontSize: 30, color: "#FFF8F1", marginBottom: 6 }}>
+            <h1 style={{ fontSize: 30, color: "#FAF7F2", marginBottom: 6 }}>
               {preview.recipientName ? `A Gift For ${preview.recipientName}` : "A Personalized Gift For You"}
             </h1>
-            <p style={{ color: "#EADBC8", margin: 0 }}>
-              {preview.senderName ? `Sent with care by ${preview.senderName}` : "Crafted on GoldenGifts"} · Box Style: {preview.wrapStyle} ({preview.boxSize})
+            <p style={{ color: "#E6D5B8", margin: 0 }}>
+              {preview.senderName ? `Sent with care by ${preview.senderName}` : "Crafted on Corporate Impressions"} · Box Style: {preview.wrapStyle} ({preview.boxSize})
             </p>
           </div>
           {surpriseOn && preview.surpriseReveal?.revealDate && (

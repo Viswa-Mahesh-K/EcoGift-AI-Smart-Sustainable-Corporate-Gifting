@@ -85,20 +85,20 @@ export default function AiAssistantWidget() {
         >
           <div
             style={{
-              background: "#0B3829",
-              color: "#FFF8F1",
+              background: "#102038",
+              color: "#FAF7F2",
               padding: "14px 18px",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
-              borderBottom: "1px solid rgba(201, 154, 69, 0.35)"
+              borderBottom: "1px solid rgba(200, 164, 93, 0.35)"
             }}
           >
             <div>
               <strong style={{ display: "block", fontSize: 15, fontFamily: "var(--font-display)" }}>
-                GoldenGifts Concierge
+                Corporate Impressions Concierge
               </strong>
-              <span style={{ fontSize: 11.5, color: "#EADBC8" }}>AI Personal Gift Shopper</span>
+              <span style={{ fontSize: 11.5, color: "#E6C785" }}>AI Corporate Gift Concierge</span>
             </div>
             <button
               type="button"
@@ -119,9 +119,9 @@ export default function AiAssistantWidget() {
                   padding: "10px 13px",
                   borderRadius: 14,
                   fontSize: 13.5,
-                  background: msg.role === "user" ? "#064B35" : "#FFFFFF",
-                  border: msg.role === "user" ? "none" : "1px solid #EADBC8",
-                  color: msg.role === "user" ? "#FFF8F1" : "#252525"
+                  background: msg.role === "user" ? "#102038" : "#FFFFFF",
+                  border: msg.role === "user" ? "none" : "1px solid #E5DDD0",
+                  color: msg.role === "user" ? "#FAF7F2" : "#1B2330"
                 }}
               >
                 <div>{msg.text}</div>
@@ -140,7 +140,7 @@ export default function AiAssistantWidget() {
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                          <Link to={`/products/${p.id}`} style={{ fontWeight: 700, fontSize: 12.5, color: "#064B35" }}>
+                          <Link to={`/products/${p.id}`} style={{ fontWeight: 700, fontSize: 12.5, color: "#102038" }}>
                             {p.name}
                           </Link>
                           <strong style={{ fontSize: 12.5 }}>₹{p.effectivePrice ?? p.price}</strong>
@@ -165,10 +165,10 @@ export default function AiAssistantWidget() {
                       marginTop: 8,
                       padding: 8,
                       borderRadius: 10,
-                      background: "#F7EFE5",
-                      border: "1px solid #EADBC8",
+                      background: "#FAF7F2",
+                      border: "1px solid #E5DDD0",
                       fontSize: 11.5,
-                      color: "#064B35"
+                      color: "#102038"
                     }}
                   >
                     <strong>Compare:</strong> {msg.comparison[0].name} (₹{msg.comparison[0].price}) vs{" "}
@@ -213,12 +213,12 @@ export default function AiAssistantWidget() {
         style={{
           padding: "12px 20px",
           borderRadius: 999,
-          border: "1px solid #C99A45",
-          background: "#064B35",
-          color: "#FFF8F1",
+          border: "1px solid #C8A45D",
+          background: "#102038",
+          color: "#FAF7F2",
           fontWeight: 600,
           fontSize: 13.5,
-          boxShadow: "0 10px 28px rgba(11, 56, 41, 0.28)",
+          boxShadow: "0 10px 28px rgba(16, 32, 56, 0.28)",
           cursor: "pointer"
         }}
       >

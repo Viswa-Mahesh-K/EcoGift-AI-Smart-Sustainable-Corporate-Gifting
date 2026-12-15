@@ -107,6 +107,18 @@ const adminService = {
     return res.data;
   },
 
+  getInventory: async (lowStock = false) => {
+    const res = await API.get("/admin/inventory", {
+      params: lowStock ? { lowStock: "true" } : {}
+    });
+    return res.data;
+  },
+
+  updateInventory: async (productId, payload) => {
+    const res = await API.patch(`/admin/inventory/${productId}`, payload);
+    return res.data;
+  },
+
   getCategories: async () => {
     const res = await API.get("/categories");
     return res.data;

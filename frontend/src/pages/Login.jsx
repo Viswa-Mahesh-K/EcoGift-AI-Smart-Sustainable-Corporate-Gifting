@@ -1,15 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
 
 export default function Login() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { showToast } = useStore();
-  const [portalMode, setPortalMode] = useState(
-    searchParams.get("role")?.toUpperCase() === "ADMIN" ? "ADMIN" : "STANDARD"
-  );
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,10 +20,7 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const data =
-        portalMode === "ADMIN"
-          ? await authService.adminLogin(form)
-          : await authService.login(form);
+      const data = await authService.login(form);
       const role = data?.user?.role;
       window.dispatchEvent(new Event("storage"));
       showToast(`Welcome back, ${data?.user?.name || "Partner"}!`, "success");
@@ -135,30 +128,9 @@ export default function Login() {
         </div>
 
         <form className="auth-form-pane" onSubmit={handleSubmit}>
-          <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${portalMode === "STANDARD" ? "btn-primary" : "btn-outline"}`}
-              onClick={() => setPortalMode("STANDARD")}
-            >
-              Buyer / Seller Login
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${portalMode === "ADMIN" ? "btn-gold" : "btn-outline"}`}
-              onClick={() => setPortalMode("ADMIN")}
-            >
-              Admin Portal
-            </button>
-          </div>
-
-          <h1 style={{ fontSize: 30, color: "#102038", marginBottom: 6 }}>
-            {portalMode === "ADMIN" ? "Admin Portal Sign In" : "Welcome Back"}
-          </h1>
+          <h1 style={{ fontSize: 30, color: "#102038", marginBottom: 6 }}>Welcome Back</h1>
           <p style={{ color: "#6E7480", fontSize: 14, marginBottom: 22 }}>
-            {portalMode === "ADMIN"
-              ? "Secure administrator authentication for platform governance."
-              : "Sign in to access your Corporate Impressions dashboard."}
+            Sign in to access your Corporate Impressions dashboard.
           </p>
 
           <label style={{ fontSize: 13, fontWeight: 600, color: "#1B2330" }}>Email Address</label>
@@ -168,7 +140,7 @@ export default function Login() {
             type="email"
             value={form.email}
             onChange={handleChange}
-            placeholder={portalMode === "ADMIN" ? "admin@ecogifts.com" : "name@company.com"}
+            placeholder="name@company.com"
             required
           />
 
@@ -191,7 +163,7 @@ export default function Login() {
             style={{ width: "100%", marginBottom: 16 }}
             disabled={loading}
           >
-            {loading ? "Signing in..." : portalMode === "ADMIN" ? "Sign In as Admin →" : "Sign In →"}
+            {loading ? "Signing in..." : "Sign In →"}
           </button>
 
           <p style={{ fontSize: 13.5, color: "#6E7480", textAlign: "center" }}>

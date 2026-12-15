@@ -30,7 +30,7 @@ const BOX_SIZES = ["SMALL", "MEDIUM", "LARGE"];
 const DECORATION_OPTIONS = ["Flowers", "Hearts", "Stars", "Confetti", "Leaves", "Occasion"];
 const CARD_STYLES = ["ELEGANT", "BOTANICAL", "MODERN", "FESTIVE", "MINIMAL"];
 const FONT_STYLES = ["SERIF", "SCRIPT", "MODERN"];
-const RIBBON_COLORS = ["#C99A45", "#EADBC8", "#064B35", "#9f1239", "#ffffff", "#252525", "#b45309", "#1e3a8a"];
+const RIBBON_COLORS = ["#C8A45D", "#E6D5B8", "#102038", "#9f1239", "#ffffff", "#252525", "#b45309", "#1e3a8a"];
 
 export default function VirtualUnboxing() {
   const [searchParams] = useSearchParams();
@@ -40,11 +40,11 @@ export default function VirtualUnboxing() {
   const [selectedHamperId, setSelectedHamperId] = useState("");
   const [animationStep, setAnimationStep] = useState(1);
   const [wrapStyle, setWrapStyle] = useState("Luxury");
-  const [boxColor, setBoxColor] = useState("#064B35");
-  const [ribbonColor, setRibbonColor] = useState("#C99A45");
+  const [boxColor, setBoxColor] = useState("#102038");
+  const [ribbonColor, setRibbonColor] = useState("#C8A45D");
   const [boxSize, setBoxSize] = useState("MEDIUM");
   const [recipientName, setRecipientName] = useState("Valued Recipient");
-  const [senderName, setSenderName] = useState("GoldenGifts Atelier");
+  const [senderName, setSenderName] = useState("Corporate Impressions");
   const [greetingTitle, setGreetingTitle] = useState("A Thoughtful Luxury Gift");
   const [occasion, setOccasion] = useState("Celebration");
   const [cardStyle, setCardStyle] = useState("ELEGANT");
@@ -57,8 +57,8 @@ export default function VirtualUnboxing() {
     if (!h) return;
     setSelectedHamperId(h.id);
     setWrapStyle(normalizeWrap(h.wrapStyle));
-    setBoxColor(h.boxColor || "#064B35");
-    setRibbonColor(h.ribbonColor || "#C99A45");
+    setBoxColor(h.boxColor || "#102038");
+    setRibbonColor(h.ribbonColor || "#C8A45D");
     setBoxSize(h.boxSize || "MEDIUM");
     setRecipientName(h.recipientName || "Valued Recipient");
     setSenderName(h.senderName || "GoldenGifts Atelier");

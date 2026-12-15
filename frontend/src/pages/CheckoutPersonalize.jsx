@@ -9,6 +9,13 @@ import orderService from "../services/orderService";
 import paymentService from "../services/paymentService";
 import { resolveProductImage } from "../utils/productVisuals";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
+import {
+  formatDeliveryDate,
+  formatOrderDate,
+  formatOrderTime,
+  getTodayDateInputMin,
+  validateDeliveryDateValue
+} from "../utils/dateFormat";
 
 const STEPS = [
   { id: 1, label: "1. Delivery & Recipient" },
@@ -72,7 +79,7 @@ const OCCASIONS = [
 ];
 
 export default function CheckoutPersonalize() {
-  const { cart, cartSummary, clearCart, showToast } = useStore();
+  const { cart, cartSummary, deliveryDate, setDeliveryDate, clearCart, showToast } = useStore();
   const user = authService.getCurrentUser();
 
   const totalUnits = useMemo(
@@ -91,8 +98,8 @@ export default function CheckoutPersonalize() {
   const [designLibrary, setDesignLibrary] = useState([]);
   const [designName, setDesignName] = useState("Personalized Gift Box");
   const [saveToLibrary, setSaveToLibrary] = useState(false);
-  const [boxColor, setBoxColor] = useState("#064B35");
-  const [ribbonColor, setRibbonColor] = useState("#C99A45");
+  const [boxColor, setBoxColor] = useState("#102038");
+  const [ribbonColor, setRibbonColor] = useState("#C8A45D");
   const [wrapStyle, setWrapStyle] = useState("Luxury");
   const [boxSize, setBoxSize] = useState(() => (totalUnits <= 3 ? "SMALL" : totalUnits <= 8 ? "MEDIUM" : "LARGE"));
   const [greetingTitle, setGreetingTitle] = useState("A Special Gift For You");
@@ -219,6 +226,11 @@ export default function CheckoutPersonalize() {
       setError("Please enter a complete delivery address (minimum 5 characters).");
       return;
     }
+    const deliveryCheck = validateDeliveryDateValue(deliveryDate);
+    if (!deliveryCheck.valid) {
+      setError(deliveryCheck.message);
+      return;
+    }
     setStep(2);
   };
 
@@ -282,9 +294,17 @@ export default function CheckoutPersonalize() {
         quantity: item.quantity,
         ...(item.customizationId ? { customizationId: item.customizationId } : {})
       }));
+      const deliveryCheck = validateDeliveryDateValue(deliveryDate);
+      if (!deliveryCheck.valid) {
+        setError(deliveryCheck.message);
+        setPlacingOrder(false);
+        return;
+      }
+
       const orderRes = await orderService.checkoutDirect({
         items: itemsPayload,
         deliveryAddress: deliveryAddress.trim(),
+        deliveryDate,
         paymentMethod: "RAZORPAY",
         ...(!skippedCustomization && savedCustomization?.id
           ? { giftCustomizationId: savedCustomization.id }
@@ -401,12 +421,12 @@ export default function CheckoutPersonalize() {
                 fontWeight: 700,
                 textAlign: "center",
                 background: active
-                  ? "#064B35"
+                  ? "#102038"
                   : done
-                    ? "#E8F3EE"
-                    : "#F7EFE5",
-                color: active ? "#FFF8F1" : done ? "#064B35" : "#6e6a63",
-                border: active ? "1px solid #C99A45" : "1px solid #EADBC8"
+                    ? "#EEF5F0"
+                    : "#FAF7F2",
+                color: active ? "#FAF7F2" : done ? "#102038" : "#6E7480",
+                border: active ? "1px solid #C8A45D" : "1px solid #E5DDD0"
               }}
             >
               {done ? "✓ " : ""}{st.label}
@@ -468,6 +488,34 @@ export default function CheckoutPersonalize() {
               placeholder="Recipient building, street, city, state, pincode, phone..."
               style={{ width: "100%", padding: 12, borderRadius: 10, border: "1px solid var(--border)", marginTop: 4 }}
             />
+          </div>
+
+          <div style={{ marginBottom: 16, padding: 14, borderRadius: 12, background: "#FAF7F2", border: "1px solid rgba(200, 164, 93, 0.45)" }}>
+            <label style={{ fontSize: 13.5, fontWeight: 700, color: "#102038", display: "block", marginBottom: 6 }}>
+              When do you need this to be delivered? *
+            </label>
+            <input
+              type="date"
+              required
+              min={getTodayDateInputMin()}
+              value={deliveryDate}
+              onChange={(e) => setDeliveryDate(e.target.value)}
+              style={{
+                width: "100%",
+                maxWidth: 280,
+                padding: "10px 12px",
+                borderRadius: 10,
+                border: "1px solid var(--border)",
+                background: "#FFFFFF",
+                fontWeight: 600,
+                color: "#1B2330"
+              }}
+            />
+            {deliveryDate && (
+              <div style={{ marginTop: 6, fontSize: 12.5, color: "#9E7B3B", fontWeight: 600 }}>
+                Required Delivery Date: {formatDeliveryDate(deliveryDate)}
+              </div>
+            )}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginBottom: 20 }}>
@@ -760,7 +808,7 @@ export default function CheckoutPersonalize() {
             </div>
 
             {/* Surprise Reveal Mode & Save Design Library */}
-            <div style={{ padding: 14, borderRadius: 12, background: "#f5f3ff", display: "grid", gap: 10 }}>
+            <div style={{ padding: 14, borderRadius: 12, background: "#FAF7F2", border: "1px solid #E5DDD0", display: "grid", gap: 10 }}>
               <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                 <input
                   type="checkbox"
@@ -835,9 +883,12 @@ export default function CheckoutPersonalize() {
           <div className="surface-card" style={{ padding: 24, display: "grid", gap: 16 }}>
             <h2 style={{ fontSize: 22, margin: 0 }}>Step 3 · Review Order & Personalization</h2>
 
-            <div style={{ padding: 14, borderRadius: 12, background: "var(--cream)" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-subtle)" }}>Delivery Address</div>
-              <div style={{ marginTop: 4, fontSize: 14 }}>{deliveryAddress}</div>
+            <div style={{ padding: 14, borderRadius: 12, background: "var(--cream)", display: "grid", gap: 6 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-subtle)" }}>Delivery Details</div>
+              <div style={{ fontSize: 14 }}>{deliveryAddress}</div>
+              <div style={{ fontSize: 13, color: "#102038", fontWeight: 700 }}>
+                Required Delivery Date: {formatDeliveryDate(deliveryDate)}
+              </div>
             </div>
 
             <div>
@@ -859,9 +910,9 @@ export default function CheckoutPersonalize() {
             </div>
 
             {!skippedCustomization && savedCustomization ? (
-              <div style={{ padding: 16, borderRadius: 14, background: "#f5f3ff", border: "1px solid #ddd6fe" }}>
+              <div style={{ padding: 16, borderRadius: 14, background: "#FAF7F2", border: "1px solid rgba(200, 164, 93, 0.45)" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <strong style={{ color: "#064B35" }}>Personalized 3D Gift Box Saved ✓</strong>
+                  <strong style={{ color: "#102038" }}>Personalized 3D Gift Box Saved ✓</strong>
                   <button type="button" className="btn btn-sm btn-outline" onClick={() => setStep(2)}>Edit Wrap</button>
                 </div>
                 <div style={{ fontSize: 13.5, display: "grid", gap: 4 }}>
@@ -874,9 +925,9 @@ export default function CheckoutPersonalize() {
                   )}
                 </div>
                 {previewUrl && (
-                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #EADBC8", fontSize: 12.5 }}>
+                  <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #C8A45D", fontSize: 12.5 }}>
                     Digital Gift Preview Link:{" "}
-                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: "#064B35", fontWeight: 700 }}>
+                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: "#9E7B3B", fontWeight: 700 }}>
                       Open 3D Recipient Preview ↗
                     </a>
                   </div>
@@ -955,10 +1006,15 @@ export default function CheckoutPersonalize() {
             Total Charged: <strong>₹{Number(confirmedOrder.totalAmount || 0).toLocaleString()}</strong>
             {confirmedOrder.packagingCharge > 0 ? ` (includes ₹${confirmedOrder.packagingCharge} 3D Gift Packaging)` : ""}
           </p>
+          <div style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap", fontSize: 13.5, color: "#102038", background: "#FAF7F2", padding: "10px 16px", borderRadius: 12, border: "1px solid rgba(200, 164, 93, 0.4)" }}>
+            <span><strong>Order Date:</strong> {formatOrderDate(confirmedOrder.orderDate || confirmedOrder.createdAt)}</span>
+            <span><strong>Order Time:</strong> {formatOrderTime(confirmedOrder.orderDate || confirmedOrder.createdAt)}</span>
+            <span><strong>Required Delivery:</strong> {formatDeliveryDate(confirmedOrder.deliveryDate || deliveryDate)}</span>
+          </div>
 
           {(confirmedOrder.giftCustomizationSnapshot?.shareToken || previewUrl) && (
-            <div style={{ padding: 16, borderRadius: 14, background: "#F7EFE5", border: "1px solid #C99A45" }}>
-              <strong style={{ display: "block", marginBottom: 6, color: "#064B35" }}>
+            <div style={{ padding: 16, borderRadius: 14, background: "#FAF7F2", border: "1px solid #C8A45D" }}>
+              <strong style={{ display: "block", marginBottom: 6, color: "#102038" }}>
                 Shareable Digital 3D Gift Preview Link
               </strong>
               <p style={{ fontSize: 13, color: "var(--text-subtle)", margin: "0 0 10px" }}>

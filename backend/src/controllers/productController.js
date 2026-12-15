@@ -283,6 +283,9 @@ export const uploadProductImage = async (req, res) => {
  * Create a new product and initialize its inventory inside a transaction (Admin only).
  */
 export const createProduct = async (req, res) => {
+  if (req.user?.role !== "SELLER") {
+    throw new AppError("Only registered sellers may create and submit new products.", 403);
+  }
   const {
     name,
     categoryId,

@@ -1,20 +1,21 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 const ADMIN_NAV = [
-  { label: "Overview & Analytics", path: "/admin/dashboard", icon: "📊" },
-  { label: "Manage Users", path: "/admin/users", icon: "👥" },
-  { label: "Approvals Queue", path: "/admin/approvals", icon: "🛡️" },
-  { label: "Categories", path: "/admin/categories", icon: "🏷️" },
-  { label: "Manage Products", path: "/admin/products", icon: "🌿" },
+  { label: "Dashboard Overview", path: "/admin/dashboard", icon: "📊" },
+  { label: "Manage Buyers", path: "/admin/users?role=BUYER", icon: "🏢" },
+  { label: "Manage Sellers", path: "/admin/users?role=SELLER", icon: "🏪" },
+  { label: "Seller Approval", path: "/admin/approvals?section=SELLERS", icon: "🛡️" },
+  { label: "Product Approval", path: "/admin/approvals?section=PRODUCTS", icon: "✅" },
+  { label: "Manage Products", path: "/admin/products", icon: "🎁" },
   { label: "Manage Orders", path: "/admin/orders", icon: "📦" },
-  { label: "Returns & Refunds", path: "/admin/returns", icon: "↩️" },
-  { label: "Payments & Refunds", path: "/admin/payments", icon: "💳" },
-  { label: "Earnings & Payouts", path: "/admin/payouts", icon: "💰" },
-  { label: "AI Monitoring", path: "/admin/ai-monitor", icon: "🤖" },
-  { label: "Quotations", path: "/admin/quotations", icon: "📄" }
+  { label: "Inventory Management", path: "/admin/inventory", icon: "📋" },
+  { label: "Payment Management", path: "/admin/payments", icon: "💳" },
+  { label: "Reports and Analytics", path: "/admin/dashboard#analytics", icon: "📈" }
 ];
 
 export default function AdminLayout({ title, subtitle, actions = null, children }) {
+  const location = useLocation();
+  const currentFull = `${location.pathname}${location.search || ""}${location.hash || ""}`;
   return (
     <div className="admin-shell">
       <style>{`
@@ -30,9 +31,9 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
         }
 
         .admin-sidebar {
-          background: linear-gradient(170deg, #0B3829 0%, #064B35 100%);
-          color: #FFF8F1;
-          border: 1px solid rgba(201, 154, 69, 0.35);
+          background: linear-gradient(170deg, #102038 0%, #182B49 100%);
+          color: #FAF7F2;
+          border: 1px solid rgba(200, 164, 93, 0.42);
           border-radius: 22px;
           padding: 24px 18px;
           position: sticky;
@@ -42,7 +43,7 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
 
         .admin-side-brand {
           padding: 0 10px 18px;
-          border-bottom: 1px solid rgba(201, 154, 69, 0.25);
+          border-bottom: 1px solid rgba(200, 164, 93, 0.3);
           margin-bottom: 18px;
         }
 
@@ -50,12 +51,12 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
           display: block;
           font-family: var(--font-display);
           font-size: 19px;
-          color: #FFF8F1;
+          color: #FAF7F2;
         }
 
         .admin-side-brand span {
           font-size: 12px;
-          color: #C99A45;
+          color: #C8A45D;
           font-weight: 600;
         }
 
@@ -74,19 +75,19 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
           text-decoration: none;
           font-size: 13.5px;
           font-weight: 600;
-          color: rgba(247, 239, 229, 0.85);
+          color: rgba(250, 247, 242, 0.84);
           transition: background 0.2s ease, color 0.2s ease;
         }
 
         .admin-side-nav a:hover {
-          background: rgba(255, 248, 241, 0.1);
-          color: #FFF8F1;
+          background: rgba(255, 253, 249, 0.1);
+          color: #FAF7F2;
         }
 
         .admin-side-nav a.active {
-          background: rgba(201, 154, 69, 0.22);
-          border: 1px solid rgba(201, 154, 69, 0.6);
-          color: #FFF8F1;
+          background: rgba(200, 164, 93, 0.22);
+          border: 1px solid rgba(200, 164, 93, 0.65);
+          color: #FAF7F2;
         }
 
         .admin-main {
@@ -118,21 +119,21 @@ export default function AdminLayout({ title, subtitle, actions = null, children 
 
       <aside className="admin-sidebar">
         <div className="admin-side-brand">
-          <strong>Admin Atelier</strong>
-          <span>GoldenGifts Operations</span>
+          <strong>Admin Governance</strong>
+          <span>Corporate Impressions</span>
         </div>
 
         <nav className="admin-side-nav">
           {ADMIN_NAV.map((item) => (
-            <NavLink key={item.path} to={item.path}>
+            <Link
+              key={item.path}
+              to={item.path}
+              className={currentFull === item.path ? "active" : ""}
+            >
               <span>{item.icon}</span>
               <span>{item.label}</span>
-            </NavLink>
+            </Link>
           ))}
-          <Link to="/" style={{ marginTop: 10, borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 14 }}>
-            <span>🛍️</span>
-            <span>Back to Storefront</span>
-          </Link>
         </nav>
       </aside>
 

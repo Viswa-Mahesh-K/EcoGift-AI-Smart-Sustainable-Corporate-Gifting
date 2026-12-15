@@ -637,8 +637,8 @@ export default function Home() {
               <Link to="/products" className="btn btn-primary">
                 Explore Corporate Gifts →
               </Link>
-              <Link to="/quotations" className="btn btn-gold">
-                Request a Quote
+              <Link to="/hamper-builder" className="btn btn-gold">
+                Custom Hamper Builder
               </Link>
               <Link to="/recommendations" className="btn btn-outline">
                 AI Gift Advisor ✦
@@ -911,8 +911,8 @@ export default function Home() {
             </div>
 
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link to="/quotations" className="btn btn-primary">
-                Request Bulk Quote →
+              <Link to="/products" className="btn btn-primary">
+                Order Bulk Corporate Gifts →
               </Link>
               <Link to="/register/seller" className="btn btn-outline">
                 Partner as a Seller

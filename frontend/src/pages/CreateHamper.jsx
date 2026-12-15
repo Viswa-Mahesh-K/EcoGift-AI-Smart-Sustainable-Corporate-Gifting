@@ -43,8 +43,8 @@ export default function CreateHamper() {
   const [greetingTitle, setGreetingTitle] = useState("A Special Gift For You");
   const [aiBudget, setAiBudget] = useState("4000");
   const [wrapStyle, setWrapStyle] = useState("Classic");
-  const [boxColor, setBoxColor] = useState("#064B35");
-  const [ribbonColor, setRibbonColor] = useState("#C99A45");
+  const [boxColor, setBoxColor] = useState("#102038");
+  const [ribbonColor, setRibbonColor] = useState("#C8A45D");
   const [boxSize, setBoxSize] = useState("MEDIUM");
   const [cardStyle, setCardStyle] = useState("ELEGANT");
   const [fontStyle, setFontStyle] = useState("SERIF");
@@ -63,8 +63,8 @@ export default function CreateHamper() {
     setActiveHamperId(h.id || "");
     setName(h.hamperName || h.name || "");
     setWrapStyle(normalizeStudioWrap(h.wrapStyle));
-    setBoxColor(h.boxColor || "#064B35");
-    setRibbonColor(h.ribbonColor || "#C99A45");
+    setBoxColor(h.boxColor || "#102038");
+    setRibbonColor(h.ribbonColor || "#C8A45D");
     setBoxSize(h.boxSize || "MEDIUM");
     setGreetingTitle(h.greetingTitle || "A Special Gift For You");
     setGreetingCardMessage(h.greetingCardMessage || "");
@@ -86,8 +86,8 @@ export default function CreateHamper() {
     setActiveHamperId("");
     setName("");
     setWrapStyle("Classic");
-    setBoxColor("#064B35");
-    setRibbonColor("#C99A45");
+    setBoxColor("#102038");
+    setRibbonColor("#C8A45D");
     setBoxSize("MEDIUM");
     setGreetingTitle("A Special Gift For You");
     setGreetingCardMessage("");
@@ -364,9 +364,9 @@ export default function CreateHamper() {
     <main className="page-shell">
       <style>{`
         .studio-banner {
-          background: linear-gradient(135deg, #0B3829 0%, #064B35 100%);
-          color: #FFF8F1;
-          border: 1px solid rgba(201, 154, 69, 0.4);
+          background: linear-gradient(135deg, #102038 0%, #182B49 100%);
+          color: #FAF7F2;
+          border: 1px solid rgba(200, 164, 93, 0.42);
           border-radius: 24px;
           padding: 32px 36px;
           display: grid;
@@ -468,8 +468,8 @@ export default function CreateHamper() {
         }
 
         .studio-preview {
-          background: linear-gradient(160deg, #ffffff 0%, #f5f3ff 100%);
-          border: 1.5px solid rgba(79, 70, 229, 0.2);
+          background: linear-gradient(160deg, #ffffff 0%, #FAF7F2 100%);
+          border: 1.5px solid rgba(200, 164, 93, 0.45);
           border-radius: 24px;
           padding: 26px;
           box-shadow: var(--shadow-md);
@@ -653,9 +653,9 @@ export default function CreateHamper() {
 
         <aside className="studio-preview">
           {savedHampers.length > 0 && (
-            <div style={{ marginBottom: 14, padding: 12, borderRadius: 14, background: "#eef2ff", border: "1px solid #c7d2fe" }}>
+            <div style={{ marginBottom: 14, padding: 12, borderRadius: 14, background: "#FAF7F2", border: "1px solid #E5DDD0" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                <label style={{ fontSize: 12, fontWeight: 700, color: "#3730a3" }}>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#102038" }}>
                   Saved Hamper / 3D Unbox Design
                 </label>
                 <button type="button" className="btn btn-outline btn-sm" style={{ padding: "3px 10px", fontSize: 11.5 }} onClick={resetStudioToBlank}>

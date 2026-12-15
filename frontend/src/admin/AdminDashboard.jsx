@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import API from "../services/api";
 import orderService from "../services/orderService";
 import productService from "../services/productService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 import AdminLayout from "./AdminLayout";
 
 export default function AdminDashboard() {
@@ -76,25 +77,25 @@ export default function AdminDashboard() {
       label: "Total Users",
       value: dashboard.totalUsers || dashboard.totalCustomers,
       sub: `${dashboard.totalBuyers || dashboard.totalCustomers} buyers · ${dashboard.totalSellers || 0} sellers`,
-      accent: "#064B35"
+      accent: "#102038"
     },
     {
       label: "Catalog Products",
       value: dashboard.totalProducts,
       sub: `${dashboard.approvedProducts || 0} live · ${dashboard.pendingProducts || 0} pending · ${dashboard.rejectedProducts || 0} rejected`,
-      accent: "#0B3829"
+      accent: "#182B49"
     },
     {
       label: "Total Orders",
       value: dashboard.totalOrders,
-      sub: `${dashboard.pendingOrders || 0} pending · ${dashboard.totalQuotations || 0} quotes`,
-      accent: "#C99A45"
+      sub: `${dashboard.pendingOrders || 0} pending fulfillment`,
+      accent: "#C8A45D"
     },
     {
       label: "Platform Commission",
       value: `₹${Number(dashboard.platformCommission || 0).toLocaleString("en-IN")}`,
       sub: `Rate: ${Math.round((dashboard.commissionRate ?? 0.1) * 100)}% · Pending payout ₹${Number(dashboard.pendingPayouts || 0).toLocaleString("en-IN")}`,
-      accent: "linear-gradient(90deg, #064B35, #C99A45)"
+      accent: "linear-gradient(90deg, #102038, #9E7B3B)"
     }
   ];
 
@@ -106,10 +107,10 @@ export default function AdminDashboard() {
   return (
     <AdminLayout
       title="Executive Analytics"
-      subtitle="Live MongoDB sales, orders, quotations, and low-stock intelligence."
+      subtitle="Live MongoDB sales, orders, seller approvals, and low-stock intelligence."
       actions={
-        <Link to="/admin/products" className="btn btn-accent">
-          + Add Product
+        <Link to="/admin/approvals?section=PRODUCTS" className="btn btn-gold">
+          Review Product Approvals →
         </Link>
       }
     >
@@ -140,9 +141,9 @@ export default function AdminDashboard() {
         }
 
         .revenue-hero {
-          background: linear-gradient(135deg, #0B3829 0%, #064B35 100%);
-          border: 1px solid rgba(201, 154, 69, 0.4);
-          color: #FFF8F1;
+          background: linear-gradient(135deg, #102038 0%, #182B49 100%);
+          border: 1px solid rgba(200, 164, 93, 0.45);
+          color: #FAF7F2;
           border-radius: 22px;
           padding: 26px 30px;
           display: flex;
@@ -176,7 +177,7 @@ export default function AdminDashboard() {
         .bar-track {
           height: 10px;
           border-radius: 999px;
-          background: var(--lavender-bg);
+          background: #F3EDE2;
           overflow: hidden;
           margin-top: 6px;
         }
@@ -184,7 +185,7 @@ export default function AdminDashboard() {
         .bar-fill {
           height: 100%;
           border-radius: 999px;
-          background: linear-gradient(90deg, #064B35, #C99A45);
+          background: linear-gradient(90deg, #102038, #C8A45D);
           transition: width 0.6s ease;
         }
 
@@ -270,23 +271,23 @@ export default function AdminDashboard() {
 
         <div style={{ display: "flex", gap: 22, flexWrap: "wrap" }}>
           <div>
-            <div style={{ fontSize: 12, color: "#cbd5e1" }}>Pending Quotations</div>
-            <strong style={{ fontSize: 24 }}>{dashboard.pendingQuotations || 0}</strong>
+            <div style={{ fontSize: 12, color: "#cbd5e1" }}>Pending Product Reviews</div>
+            <strong style={{ fontSize: 24 }}>{dashboard.pendingProducts || 0}</strong>
           </div>
           <div>
             <div style={{ fontSize: 12, color: "#cbd5e1" }}>Pending Orders</div>
             <strong style={{ fontSize: 24 }}>{dashboard.pendingOrders || 0}</strong>
           </div>
           <div>
-            <div style={{ fontSize: 12, color: "#fed7aa" }}>Low-Stock Alerts</div>
-            <strong style={{ fontSize: 24, color: "#fb923c" }}>
+            <div style={{ fontSize: 12, color: "#E6C785" }}>Low-Stock Alerts</div>
+            <strong style={{ fontSize: 24, color: "#C8A45D" }}>
               {dashboard.lowStockCount || 0}
             </strong>
           </div>
         </div>
       </section>
 
-      <section className="charts-grid">
+      <section id="analytics" className="charts-grid">
         <div className="chart-panel">
           <h3 style={{ fontSize: 18, marginBottom: 16 }}>Orders by Fulfillment Status</h3>
           {statusRows.length === 0 ? (
@@ -333,7 +334,7 @@ export default function AdminDashboard() {
                     className="bar-fill"
                     style={{
                       width: `${Math.round((item.unitsSold / maxUnits) * 100)}%`,
-                      background: "linear-gradient(90deg, #0B3829, #C99A45)"
+                      background: "linear-gradient(90deg, #102038, #C8A45D)"
                     }}
                   />
                 </div>
@@ -358,8 +359,9 @@ export default function AdminDashboard() {
             <thead>
               <tr>
                 <th>Order</th>
-                <th>Customer</th>
-                <th>Units</th>
+                <th>Buyer / Company</th>
+                <th>Placed Date & Time</th>
+                <th>Delivery Date</th>
                 <th>Amount</th>
                 <th>Status</th>
               </tr>
@@ -368,11 +370,20 @@ export default function AdminDashboard() {
               {dashboard.recentOrders.map((order) => (
                 <tr key={order.id}>
                   <td><strong>{order.orderNumber || `#${order.id}`}</strong></td>
-                  <td>{order.customerName || "Corporate Buyer"}</td>
-                  <td>{order.quantity || "—"}</td>
+                  <td>
+                    <div><strong>{order.buyerName || order.customerName || "Corporate Buyer"}</strong></div>
+                    {order.companyName && (
+                      <div style={{ fontSize: 12, color: "var(--text-subtle)" }}>{order.companyName}</div>
+                    )}
+                  </td>
+                  <td style={{ fontSize: 12.5 }}>
+                    <div>{formatOrderDate(order.orderDate || order.createdAt)}</div>
+                    <div style={{ color: "var(--text-subtle)" }}>{formatOrderTime(order.orderDate || order.createdAt)}</div>
+                  </td>
+                  <td style={{ fontSize: 12.5 }}>{formatDeliveryDate(order.deliveryDate)}</td>
                   <td><strong>₹{Number(order.totalAmount || 0).toLocaleString("en-IN")}</strong></td>
                   <td>
-                    <span className="pill-badge" style={{ background: "var(--lavender)", color: "var(--indigo)" }}>
+                    <span className="pill-badge" style={{ background: "#FAF7F2", color: "#102038", border: "1px solid rgba(200,164,93,0.45)" }}>
                       {order.status}
                     </span>
                   </td>

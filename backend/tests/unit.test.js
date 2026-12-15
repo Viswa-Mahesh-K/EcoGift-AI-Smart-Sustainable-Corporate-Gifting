@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import requestHandlerApp from "../src/app.js";
+import { setupAdminAccount } from "../src/controllers/authController.js";
+import { createProduct } from "../src/controllers/productController.js";
+import { authorizeRoles } from "../src/middleware/roleMiddleware.js";
 import {
   ORDER_STATUSES,
   Order,
@@ -9,6 +12,7 @@ import {
   Quotation,
   User
 } from "../src/models/index.js";
+import { parseAndValidateDeliveryDate } from "../src/services/orderService.js";
 import { calculateQuotationPricing } from "../src/services/pricingService.js";
 import { generateOrderInvoicePDF, generateQuotationPDF } from "../src/utils/generatePDF.js";
 
@@ -164,8 +168,88 @@ describe("Enhanced Platform Unit & Schema Verification", () => {
 
       const unauthAdminDash = await fetch(`${base}/admin/dashboard`);
       assert.equal(unauthAdminDash.status, 401);
+
+      const badAdminSetup = await fetch(`${base}/auth/admin/setup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Admin", email: "not-an-email", password: "123" })
+      });
+      assert.equal(badAdminSetup.status, 400);
     } finally {
       server.close();
+    }
+  });
+
+  it("validates required delivery dates (rejects invalid/past dates, accepts future dates)", () => {
+    assert.equal(parseAndValidateDeliveryDate(""), null);
+    assert.throws(() => parseAndValidateDeliveryDate("not-a-date"), {
+      statusCode: 400,
+      message: "Invalid delivery date provided."
+    });
+
+    const past = new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10);
+    assert.throws(() => parseAndValidateDeliveryDate(past), {
+      statusCode: 400,
+      message: "Required delivery date cannot be in the past."
+    });
+
+    const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const parsed = parseAndValidateDeliveryDate(future);
+    assert.ok(parsed instanceof Date);
+  });
+
+  it("blocks ADMIN from creating products directly and protects admin setup registration", async () => {
+    const sellerOnlyGuard = authorizeRoles("SELLER");
+    let capturedStatus = null;
+    let capturedBody = null;
+    const mockRes = {
+      status(code) {
+        capturedStatus = code;
+        return this;
+      },
+      json(body) {
+        capturedBody = body;
+        return this;
+      }
+    };
+    let nextCalled = false;
+    sellerOnlyGuard({ user: { role: "ADMIN" } }, mockRes, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, false);
+    assert.equal(capturedStatus, 403);
+    assert.equal(capturedBody.success, false);
+
+    await assert.rejects(
+      () => createProduct({ user: { role: "ADMIN", _id: "admin-1" }, body: {} }, {}),
+      { statusCode: 403 }
+    );
+
+    const origCount = User.countDocuments;
+    const origEnvKey = process.env.ADMIN_SETUP_KEY;
+    User.countDocuments = async () => 1;
+    process.env.ADMIN_SETUP_KEY = "expected-secret-key";
+    try {
+      await assert.rejects(
+        () =>
+          setupAdminAccount(
+            {
+              body: {
+                name: "Unauthorized Admin",
+                email: "attacker@example.com",
+                password: "password123",
+                confirmPassword: "password123",
+                setupKey: "wrong-key"
+              }
+            },
+            {}
+          ),
+        { statusCode: 403 }
+      );
+    } finally {
+      User.countDocuments = origCount;
+      if (origEnvKey === undefined) delete process.env.ADMIN_SETUP_KEY;
+      else process.env.ADMIN_SETUP_KEY = origEnvKey;
     }
   });
 });

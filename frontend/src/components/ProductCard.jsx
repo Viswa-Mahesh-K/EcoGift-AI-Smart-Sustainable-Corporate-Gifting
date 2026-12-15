@@ -92,9 +92,9 @@ export default function ProductCard({ product, onAddToHamper }) {
         }
 
         .gg-discount-pill {
-          background: #064B35;
-          color: #FFF8F1;
-          border: 1px solid rgba(201, 154, 69, 0.45);
+          background: #102038;
+          color: #FAF7F2;
+          border: 1px solid rgba(200, 164, 93, 0.55);
           padding: 4px 10px;
           border-radius: 999px;
           font-size: 10.5px;
@@ -102,9 +102,9 @@ export default function ProductCard({ product, onAddToHamper }) {
         }
 
         .gg-eco-pill {
-          background: rgba(255, 248, 241, 0.92);
-          color: #064B35;
-          border: 1px solid #EADBC8;
+          background: rgba(250, 247, 242, 0.94);
+          color: #102038;
+          border: 1px solid #E5DDD0;
           padding: 4px 9px;
           border-radius: 999px;
           font-size: 10.5px;
@@ -143,9 +143,9 @@ export default function ProductCard({ product, onAddToHamper }) {
           right: 10px;
           padding: 5px 11px;
           border-radius: 999px;
-          border: 1px solid rgba(201, 154, 69, 0.5);
-          background: rgba(11, 56, 41, 0.88);
-          color: #FFF8F1;
+          border: 1px solid rgba(200, 164, 93, 0.55);
+          background: rgba(16, 32, 56, 0.9);
+          color: #FAF7F2;
           font-size: 11px;
           font-weight: 600;
           cursor: pointer;
@@ -180,9 +180,9 @@ export default function ProductCard({ product, onAddToHamper }) {
           font-weight: 700;
           text-transform: uppercase;
           letter-spacing: 0.06em;
-          color: #064B35;
-          background: #F7EFE5;
-          border: 1px solid #EADBC8;
+          color: #102038;
+          background: #FAF7F2;
+          border: 1px solid #E5DDD0;
           padding: 3px 9px;
           border-radius: 999px;
         }
@@ -205,7 +205,7 @@ export default function ProductCard({ product, onAddToHamper }) {
         }
 
         .gg-card-title:hover {
-          color: #064B35;
+          color: #9E7B3B;
         }
 
         .gg-card-desc {
@@ -231,7 +231,7 @@ export default function ProductCard({ product, onAddToHamper }) {
           font-family: var(--font-display);
           font-size: 21px;
           font-weight: 700;
-          color: #064B35;
+          color: #102038;
         }
 
         .gg-price-old {
@@ -244,7 +244,7 @@ export default function ProductCard({ product, onAddToHamper }) {
           margin-left: auto;
           font-size: 11px;
           font-weight: 600;
-          color: #064B35;
+          color: #9E7B3B;
         }
 
         .gg-card-actions {
@@ -388,7 +388,7 @@ export default function ProductCard({ product, onAddToHamper }) {
                   ✕
                 </button>
               </div>
-              <h3 style={{ fontSize: 24, color: "#064B35" }}>{name}</h3>
+              <h3 style={{ fontSize: 24, color: "#102038" }}>{name}</h3>
               <div style={{ fontSize: 13, color: "#C99A45", fontWeight: 700 }}>
                 ★ {rating} ({reviewCount} reviews) {stock !== undefined ? `· ${stock} in stock` : ""}
               </div>

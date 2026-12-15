@@ -4,6 +4,7 @@ import { useStore } from "../context/storeContextValue";
 import authService from "../services/authService";
 import orderService from "../services/orderService";
 import paymentService from "../services/paymentService";
+import { formatDeliveryDate, formatOrderDate, formatOrderTime } from "../utils/dateFormat";
 import { resolveProductImage } from "../utils/productVisuals";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
 
@@ -13,8 +14,8 @@ const STATUS_STYLE = {
   PENDING: { bg: "#fef3c7", color: "#b45309" },
   APPROVED: { bg: "#dbeafe", color: "#1d4ed8" },
   CONFIRMED: { bg: "#dbeafe", color: "#1d4ed8" },
-  PROCESSING: { bg: "#ede9fe", color: "#6d28d9" },
-  PACKED: { bg: "#e0e7ff", color: "#3730a3" },
+  PROCESSING: { bg: "#FAF7F2", color: "#9E7B3B" },
+  PACKED: { bg: "#F3EDE2", color: "#102038" },
   SHIPPED: { bg: "#e0f2fe", color: "#0369a1" },
   OUT_FOR_DELIVERY: { bg: "#fef9c3", color: "#854d0e" },
   DELIVERED: { bg: "#d1fae5", color: "#065f46" },
@@ -265,12 +266,13 @@ export default function MyOrders() {
                     <h2 style={{ fontSize: 20 }}>
                       {order.orderNumber || `Order #${order.id}`}
                     </h2>
-                    <span style={{ fontSize: 13, color: "var(--text-subtle)" }}>
-                      Placed on{" "}
-                      {order.orderDate
-                        ? new Date(order.orderDate).toLocaleDateString("en-IN")
-                        : "N/A"}{" "}
-                      • {order.deliveryAddress || "Corporate Delivery"}
+                    <span style={{ fontSize: 13, color: "var(--text-subtle)", display: "block", marginTop: 4 }}>
+                      Order Date: <strong>{formatOrderDate(order.createdAt || order.orderDate)}</strong> at{" "}
+                      <strong>{formatOrderTime(order.createdAt || order.orderDate)}</strong> • Delivery Date:{" "}
+                      <strong>{formatDeliveryDate(order.deliveryDate)}</strong>
+                    </span>
+                    <span style={{ fontSize: 12.5, color: "var(--text-subtle)" }}>
+                      {order.deliveryAddress || "Corporate Delivery"}
                     </span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -399,9 +401,19 @@ export default function MyOrders() {
                 ✕
               </button>
             </div>
-            <p style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 14 }}>
-              <strong>Delivery Address:</strong> {selectedOrder.deliveryAddress || "N/A"}
-            </p>
+            <div style={{ display: "grid", gap: 6, fontSize: 13.5, color: "var(--text-muted)", marginBottom: 14, padding: 12, borderRadius: 12, background: "#FAF7F2", border: "1px solid #E5DDD0" }}>
+              <div>
+                <strong>Order Date &amp; Time:</strong>{" "}
+                {formatOrderDate(selectedOrder.createdAt || selectedOrder.orderDate)} ·{" "}
+                {formatOrderTime(selectedOrder.createdAt || selectedOrder.orderDate)}
+              </div>
+              <div>
+                <strong>Required Delivery Date:</strong> {formatDeliveryDate(selectedOrder.deliveryDate)}
+              </div>
+              <div>
+                <strong>Delivery Address:</strong> {selectedOrder.deliveryAddress || "N/A"}
+              </div>
+            </div>
             {(selectedOrder.courierName || selectedOrder.trackingNumber || selectedOrder.deliveryDate) && (
               <p style={{ fontSize: 13.5, color: "#102038", marginBottom: 14, padding: 10, borderRadius: 10, background: "#FAF7F2", border: "1px solid #E5DDD0" }}>
                 <strong>Delivery Tracking:</strong> {selectedOrder.courierName || "Courier"}
@@ -414,14 +426,14 @@ export default function MyOrders() {
                 style={{
                   padding: 14,
                   borderRadius: 12,
-                  background: "#F7EFE5",
-                  border: "1px solid #C99A45",
+                  background: "#FAF7F2",
+                  border: "1px solid #C8A45D",
                   marginBottom: 16,
                   fontSize: 13
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <strong style={{ color: "#064B35" }}>🎁 Personalized 3D Gift Packaging</strong>
+                  <strong style={{ color: "#102038" }}>🎁 Personalized 3D Gift Packaging</strong>
                   {selectedOrder.giftCustomizationSnapshot.shareToken && (
                     <Link
                       to={`/gift-preview/${selectedOrder.giftCustomizationSnapshot.shareToken}`}
