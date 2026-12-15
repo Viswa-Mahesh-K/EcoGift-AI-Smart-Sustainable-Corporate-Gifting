@@ -141,6 +141,20 @@ const productSchema = new mongoose.Schema(
       type: Boolean,
       default: true
     },
+    isReusable: {
+      type: Boolean,
+      default: false
+    },
+    isBiodegradable: {
+      type: Boolean,
+      default: false
+    },
+    certification: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: ""
+    },
     packagingInfo: {
       type: String,
       trim: true,

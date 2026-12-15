@@ -55,6 +55,7 @@ export default function Recommendations() {
   const [recipients, setRecipients] = useState(searchParams.get("recipients") || 10);
   const [occasion, setOccasion] = useState("");
   const [recipientType, setRecipientType] = useState("");
+  const [preferredMaterials, setPreferredMaterials] = useState("");
   const [preferredCategory, setPreferredCategory] = useState("");
   const [sustainabilityPreference, setSustainabilityPreference] = useState("");
   const [personalizationRequirements, setPersonalizationRequirements] = useState("");
@@ -72,13 +73,14 @@ export default function Recommendations() {
       const qVal = (overrides.query ?? query).trim();
       const occVal = (overrides.occasion ?? occasion).trim();
       const recType = (overrides.recipientType ?? recipientType).trim();
+      const matVal = (overrides.preferredMaterials ?? preferredMaterials).trim();
       const catVal = (overrides.preferredCategory ?? preferredCategory).trim();
       const susVal = (overrides.sustainabilityPreference ?? sustainabilityPreference).trim();
       const persVal = (overrides.personalizationRequirements ?? personalizationRequirements).trim();
       const budgetVal = overrides.budget ?? budget;
       const qtyVal = overrides.recipients ?? recipients;
 
-      if (!qVal && !occVal && !recType && !catVal && !susVal) {
+      if (!qVal && !occVal && !recType && !matVal && !catVal && !susVal) {
         setError("Please describe your gifting goal or select at least one preference.");
         return;
       }
@@ -94,6 +96,7 @@ export default function Recommendations() {
           recipientCount: Math.max(1, Number(qtyVal) || 1),
           occasion: occVal,
           recipientType: recType,
+          preferredMaterials: matVal,
           preferredCategories: catVal ? [catVal] : [],
           sustainabilityPreference: susVal,
           personalizationRequirements: persVal
@@ -123,6 +126,7 @@ export default function Recommendations() {
       query,
       occasion,
       recipientType,
+      preferredMaterials,
       preferredCategory,
       sustainabilityPreference,
       personalizationRequirements,
@@ -426,7 +430,7 @@ export default function Recommendations() {
 
           <select
             className="ai-select"
-            style={{ gridColumn: "span 3" }}
+            style={{ gridColumn: "span 2" }}
             value={personalizationRequirements}
             onChange={(e) => setPersonalizationRequirements(e.target.value)}
           >
@@ -437,6 +441,13 @@ export default function Recommendations() {
               </option>
             ))}
           </select>
+
+          <input
+            className="ai-input"
+            placeholder="Preferred Materials (e.g. Bamboo, Cork)"
+            value={preferredMaterials}
+            onChange={(e) => setPreferredMaterials(e.target.value)}
+          />
 
           <button type="submit" className="btn btn-gold" disabled={loading}>
             {loading ? "Analyzing Catalog..." : "Get Recommendations ✦"}
@@ -577,14 +588,17 @@ export default function Recommendations() {
                     <div className="ai-eco-box">
                       <strong>Sustainability:</strong>{" "}
                       {prod.material ? `${prod.material} · ` : ""}
+                      {prod.isReusable ? "Reusable · " : ""}
+                      {prod.isBiodegradable ? "Biodegradable · " : ""}
+                      {prod.certification ? `${prod.certification} · ` : ""}
                       {prod.packagingInfo || "Recyclable FSC kraft packaging"}
                     </div>
                     {reason && <div className="ai-reason-box">{reason}</div>}
 
-                    <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
+                    <div style={{ display: "flex", gap: 8, marginTop: "auto", flexWrap: "wrap" }}>
                       <button
                         type="button"
-                        className="btn btn-primary"
+                        className="btn btn-primary btn-sm"
                         style={{ flex: 1 }}
                         onClick={() =>
                           addToCart(
@@ -593,12 +607,17 @@ export default function Recommendations() {
                           )
                         }
                       >
-                        + Add {Math.max(1, Number(recipients) || 1)} to Cart
+                        + Cart ({Math.max(1, Number(recipients) || 1)})
                       </button>
                       {prodId && (
-                        <Link to={`/products/${prodId}`} className="btn btn-outline">
-                          Details
-                        </Link>
+                        <>
+                          <Link to={`/create-hamper?addProduct=${prodId}`} className="btn btn-gold btn-sm">
+                            + Hamper
+                          </Link>
+                          <Link to={`/products/${prodId}`} className="btn btn-outline btn-sm">
+                            Details
+                          </Link>
+                        </>
                       )}
                     </div>
                   </div>

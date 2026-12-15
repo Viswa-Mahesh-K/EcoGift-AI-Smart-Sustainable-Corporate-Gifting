@@ -5,7 +5,8 @@ import {
   getQuotationDetails,
   listQuotations,
   rejectQuotation,
-  requestQuotationRevision
+  requestQuotationRevision,
+  sellerRespondToQuotation
 } from "../services/quotationService.js";
 import { Company } from "../models/index.js";
 import {
@@ -165,6 +166,26 @@ export const handleAdminUpdateQuotationStatus = async (req, res) => {
   res.status(200).json({
     success: true,
     message: `Quotation status updated to ${quotationJson.status}.`,
+    quotation: quotationJson,
+    data: quotationJson
+  });
+};
+
+/**
+ * PATCH /api/quotations/:id/respond (Seller only)
+ */
+export const handleSellerRespondQuotation = async (req, res) => {
+  const quotation = await sellerRespondToQuotation({
+    quotationId: req.params.id,
+    user: req.user,
+    status: req.body.status,
+    notes: req.body.notes || req.body.reason || ""
+  });
+
+  const quotationJson = quotation.toJSON();
+  res.status(200).json({
+    success: true,
+    message: `Quotation response recorded (${quotationJson.status}).`,
     quotation: quotationJson,
     data: quotationJson
   });

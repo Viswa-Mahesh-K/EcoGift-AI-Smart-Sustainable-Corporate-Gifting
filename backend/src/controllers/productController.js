@@ -310,6 +310,9 @@ export const createProduct = async (req, res) => {
     compatibilityGroup = "GENERAL",
     customizable = true,
     recyclablePackaging = true,
+    isReusable = false,
+    isBiodegradable = false,
+    certification = "",
     packagingInfo = "100% recyclable FSC-certified kraft box with paper cushioning",
     minNegotiablePrice = null,
     stock = 0,
@@ -376,6 +379,9 @@ export const createProduct = async (req, res) => {
             compatibilityGroup: String(compatibilityGroup || "GENERAL").toUpperCase(),
             customizable: customizable === true || customizable === "true",
             recyclablePackaging: recyclablePackaging !== false && recyclablePackaging !== "false",
+            isReusable: isReusable === true || isReusable === "true",
+            isBiodegradable: isBiodegradable === true || isBiodegradable === "true",
+            certification: String(certification || "").trim(),
             packagingInfo: String(packagingInfo || "").trim() || "100% recyclable FSC-certified kraft box with paper cushioning",
             ...(minNegotiablePrice !== null && minNegotiablePrice !== "" && !Number.isNaN(Number(minNegotiablePrice))
               ? { minNegotiablePrice: Number(minNegotiablePrice) }
@@ -456,6 +462,9 @@ export const updateProduct = async (req, res) => {
     compatibilityGroup,
     customizable,
     recyclablePackaging,
+    isReusable,
+    isBiodegradable,
+    certification,
     packagingInfo,
     minNegotiablePrice,
     isActive,
@@ -519,6 +528,15 @@ export const updateProduct = async (req, res) => {
       }
       if (recyclablePackaging !== undefined) {
         product.recyclablePackaging = recyclablePackaging === true || recyclablePackaging === "true";
+      }
+      if (isReusable !== undefined) {
+        product.isReusable = isReusable === true || isReusable === "true";
+      }
+      if (isBiodegradable !== undefined) {
+        product.isBiodegradable = isBiodegradable === true || isBiodegradable === "true";
+      }
+      if (typeof certification === "string") {
+        product.certification = certification.trim();
       }
       if (typeof packagingInfo === "string" && packagingInfo.trim()) {
         product.packagingInfo = packagingInfo.trim();

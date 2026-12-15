@@ -7,20 +7,22 @@ import paymentService from "../services/paymentService";
 import { resolveProductImage } from "../utils/productVisuals";
 import { openRazorpayCheckout } from "../utils/razorpayCheckout";
 
-const TIMELINE_STEPS = ["PENDING", "PROCESSING", "SHIPPED", "DELIVERED"];
+const TIMELINE_STEPS = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"];
 
 const STATUS_STYLE = {
   PENDING: { bg: "#fef3c7", color: "#b45309" },
   APPROVED: { bg: "#dbeafe", color: "#1d4ed8" },
   CONFIRMED: { bg: "#dbeafe", color: "#1d4ed8" },
   PROCESSING: { bg: "#ede9fe", color: "#6d28d9" },
+  PACKED: { bg: "#e0e7ff", color: "#3730a3" },
   SHIPPED: { bg: "#e0f2fe", color: "#0369a1" },
+  OUT_FOR_DELIVERY: { bg: "#fef9c3", color: "#854d0e" },
   DELIVERED: { bg: "#d1fae5", color: "#065f46" },
   CANCELLED: { bg: "#fee2e2", color: "#b91c1c" }
 };
 
 const getStepIndex = (status) => {
-  if (status === "APPROVED" || status === "CONFIRMED") return 0;
+  if (status === "APPROVED") return 1;
   const idx = TIMELINE_STEPS.indexOf(status);
   return idx >= 0 ? idx : 0;
 };
@@ -165,25 +167,25 @@ export default function MyOrders() {
 
         .timeline-bar {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 10px;
+          grid-template-columns: repeat(7, 1fr);
+          gap: 8px;
           margin: 16px 0 18px;
         }
 
         .timeline-step {
-          padding: 10px 12px;
-          border-radius: 12px;
+          padding: 9px 8px;
+          border-radius: 10px;
           background: #f1f5f9;
           color: #64748b;
-          font-size: 12px;
+          font-size: 11px;
           font-weight: 700;
           text-align: center;
         }
 
         .timeline-step.done {
-          background: #064B35;
-          color: #FFF8F1;
-          border: 1px solid rgba(201, 154, 69, 0.4);
+          background: #102038;
+          color: #FAF7F2;
+          border: 1px solid rgba(200, 164, 93, 0.45);
         }
 
         .order-modal-overlay {

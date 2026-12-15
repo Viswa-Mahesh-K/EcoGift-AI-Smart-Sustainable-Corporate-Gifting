@@ -6,6 +6,7 @@ const SELLER_NAV = [
   { label: "AI Growth Advisor", path: "/seller/growth", icon: "🚀" },
   { label: "My Products", path: "/seller/products", icon: "🌿" },
   { label: "Price Negotiations", path: "/seller/negotiations", icon: "💬" },
+  { label: "Quotation Requests", path: "/seller/quotations", icon: "📄" },
   { label: "Seller Orders", path: "/seller/orders", icon: "📦" },
   { label: "Return Requests", path: "/seller/returns", icon: "↩️" },
   { label: "Earnings & Payouts", path: "/seller/earnings", icon: "💰" },

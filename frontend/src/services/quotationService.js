@@ -71,6 +71,18 @@ const quotationService = {
     return response.data;
   },
 
+  // Request quotation revision
+  requestRevision: async (id, notes = "") => {
+    const response = await API.patch(`/quotations/${id}/revision`, { notes });
+    return response.data;
+  },
+
+  // Seller: Respond to quotation containing seller products
+  respondQuotationSeller: async (id, status, notes = "") => {
+    const response = await API.patch(`/quotations/${id}/respond`, { status, notes });
+    return response.data;
+  },
+
   // Admin: Update quotation status
   updateQuotationStatusAdmin: async (id, status, notes = "") => {
     const response = await API.patch(`/quotations/${id}/status`, { status, notes });

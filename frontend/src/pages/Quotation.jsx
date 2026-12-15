@@ -9,6 +9,7 @@ import quotationService from "../services/quotationService";
 
 const STATUS_BADGE = {
   DRAFT: { bg: "#f1f5f9", color: "#475569" },
+  PENDING: { bg: "#fef3c7", color: "#92400e" },
   SENT: { bg: "#dbeafe", color: "#1d4ed8" },
   APPROVED: { bg: "#d1fae5", color: "#065f46" },
   ACCEPTED: { bg: "#d1fae5", color: "#065f46" },
@@ -19,6 +20,7 @@ const STATUS_BADGE = {
 
 const ADMIN_QUOTATION_STATUSES = [
   "DRAFT",
+  "PENDING",
   "SENT",
   "APPROVED",
   "REJECTED",
@@ -146,6 +148,19 @@ export default function Quotations() {
       showToast("Quotation rejected.", "info");
     } catch (err) {
       setError(err.response?.data?.message || "Unable to reject quotation.");
+    }
+  };
+
+  const requestQuotationRevision = async (id) => {
+    const notes = window.prompt("Describe requested changes (quantity, wrapping, delivery):", "Adjust quantities / delivery charges");
+    if (notes === null) return;
+    setError("");
+    try {
+      await quotationService.requestRevision(id, notes);
+      showToast("Revision created! Review the updated quotation version.", "success");
+      fetchQuotations();
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to request quotation revision.");
     }
   };
 
@@ -373,7 +388,7 @@ export default function Quotations() {
         <div className="qtn-grid">
           {quotations.map((q) => {
             const isApproved = ["APPROVED", "ACCEPTED"].includes(q.status);
-            const canDecide = ["DRAFT", "SENT"].includes(q.status);
+            const canDecide = ["DRAFT", "PENDING", "SENT"].includes(q.status);
             const style = STATUS_BADGE[q.status] || STATUS_BADGE.SENT;
 
             return (
@@ -472,6 +487,13 @@ export default function Quotations() {
                         onClick={() => acceptQuotation(q.id)}
                       >
                         Approve Quotation
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline"
+                        onClick={() => requestQuotationRevision(q.id)}
+                      >
+                        Request Revision
                       </button>
                       <button
                         type="button"

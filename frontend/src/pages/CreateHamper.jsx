@@ -29,6 +29,7 @@ export default function CreateHamper() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryEditId = searchParams.get("edit") || searchParams.get("hamperId") || "";
+  const queryAddProductId = searchParams.get("addProduct") || "";
   const { addToCart, showToast } = useStore();
 
   const [products, setProducts] = useState([]);
@@ -106,11 +107,18 @@ export default function CreateHamper() {
       .getAllProducts({ limit: 500 })
       .then((res) => {
         const data = res.data;
-        setProducts(Array.isArray(data) ? data : data?.products || res.products || []);
+        const list = Array.isArray(data) ? data : data?.products || res.products || [];
+        setProducts(list);
+        if (queryAddProductId) {
+          const target = list.find((p) => p.id === queryAddProductId);
+          if (target && (target.availableStock ?? target.stock ?? 0) > 0) {
+            setSelected((prev) => ({ ...prev, [target.id]: (prev[target.id] || 0) + 1 }));
+          }
+        }
       })
       .catch(() => setError("Unable to load products."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [queryAddProductId]);
 
   useEffect(() => {
     if (!authService.isLoggedIn()) return;
@@ -145,6 +153,12 @@ export default function CreateHamper() {
   }, [queryEditId, applyHamperToStudio]);
 
   const updateQuantity = (id, quantity) => {
+    const prod = products.find((p) => p.id === id);
+    const maxStock = Number(prod?.availableStock ?? prod?.stock ?? 9999);
+    if (quantity > maxStock) {
+      showToast(`Only ${maxStock} unit(s) available in stock for "${prod?.name || "item"}".`, "error");
+      return;
+    }
     setSelected((prev) => {
       const next = { ...prev };
       if (quantity <= 0) delete next[id];
@@ -603,7 +617,12 @@ export default function CreateHamper() {
                       <span style={{ fontSize: 11, fontWeight: 800, color: "var(--indigo)" }}>
                         {product.category}
                       </span>
-                      <h3 style={{ fontSize: 16, margin: "4px 0 6px" }}>{product.name}</h3>
+                      <h3 style={{ fontSize: 16, margin: "4px 0 4px" }}>{product.name}</h3>
+                      <div style={{ fontSize: 12, color: (product.availableStock ?? product.stock ?? 0) > 0 ? "#165B3F" : "#9B2C2C", fontWeight: 600 }}>
+                        {(product.availableStock ?? product.stock ?? 0) > 0
+                          ? `${product.availableStock ?? product.stock} units in stock`
+                          : "Out of stock"}
+                      </div>
                       <div className="studio-qty-bar">
                         <strong style={{ fontSize: 18, color: "var(--navy)" }}>
                           ₹{Number(product.price).toLocaleString("en-IN")}
@@ -727,6 +746,14 @@ export default function CreateHamper() {
               </div>
             </div>
           </div>
+
+          <label style={{ fontSize: 12, fontWeight: 700 }}>Recipient / Company Name (Card)</label>
+          <input
+            className="preview-input"
+            placeholder="e.g. Priya Sharma / Acme Corp"
+            value={recipientName}
+            onChange={(e) => setRecipientName(e.target.value)}
+          />
 
           <label style={{ fontSize: 12, fontWeight: 700 }}>Personalized Greeting Card</label>
           <input
@@ -852,10 +879,28 @@ export default function CreateHamper() {
           <button
             type="button"
             className="btn btn-primary"
-            style={{ width: "100%" }}
+            style={{ width: "100%", marginBottom: 10 }}
             onClick={handleAddHamperToCart}
           >
             + Add Selected Items to Cart
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-outline"
+            style={{ width: "100%" }}
+            onClick={() => {
+              if (!selectedItems.length) {
+                setError("Select at least one product for your hamper.");
+                return;
+              }
+              selectedItems.forEach((item) => {
+                addToCart({ ...item, image: resolveProductImage(item) }, item.quantity);
+              });
+              navigate("/checkout");
+            }}
+          >
+            Proceed to 3D Checkout →
           </button>
         </aside>
       </div>

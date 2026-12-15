@@ -19,11 +19,15 @@ const generateQuotationNumber = () => {
   return `QTN-${datePart}-${randomPart}`;
 };
 
-const assertQuotationAccess = (quotation, user) => {
+const assertQuotationAccess = async (quotation, user) => {
   if (user.role === "ADMIN") return;
-  if (String(quotation.userId) !== String(user._id)) {
-    throw new AppError("Access denied. You do not have permission to access this quotation.", 403);
+  if (String(quotation.userId) === String(user._id)) return;
+  if (user.role === "SELLER") {
+    const productIds = (quotation.items || []).map((i) => i.productId);
+    const ownsAny = await Product.exists({ _id: { $in: productIds }, sellerId: user._id });
+    if (ownsAny) return;
   }
+  throw new AppError("Access denied. You do not have permission to access this quotation.", 403);
 };
 
 const assertQuotationOwner = (quotation, user) => {
@@ -36,7 +40,7 @@ const assertQuotationOwner = (quotation, user) => {
  * Mark quotation EXPIRED in MongoDB if its validity date has passed while still open.
  */
 export const syncExpiryIfNeeded = async (quotation) => {
-  const openStatuses = new Set(["DRAFT", "SENT", "REVISION_REQUESTED"]);
+  const openStatuses = new Set(["DRAFT", "PENDING", "SENT", "REVISION_REQUESTED"]);
   if (
     openStatuses.has(quotation.status) &&
     quotation.validUntil &&
@@ -201,9 +205,16 @@ export const createQuotation = async ({ user, payload }) => {
  */
 export const listQuotations = async ({ user, includeAll = false }) => {
   const isAdminAll = user.role === "ADMIN" && includeAll;
-  const filter = isAdminAll ? {} : { userId: user._id };
-  const query = Quotation.find(filter).sort({ createdAt: -1 });
+  let filter = { userId: user._id };
   if (isAdminAll) {
+    filter = {};
+  } else if (user.role === "SELLER") {
+    const sellerProds = await Product.find({ sellerId: user._id }).select("_id");
+    const prodIds = sellerProds.map((p) => p._id);
+    filter = prodIds.length ? { "items.productId": { $in: prodIds } } : { _id: null };
+  }
+  const query = Quotation.find(filter).sort({ createdAt: -1 });
+  if (isAdminAll || user.role === "SELLER") {
     query.populate("userId", "name email companyName phone");
   }
   const quotations = await query;
@@ -211,7 +222,7 @@ export const listQuotations = async ({ user, includeAll = false }) => {
   await Promise.all(quotations.map((q) => syncExpiryIfNeeded(q)));
   return quotations.map((q) => {
     const json = q.toJSON();
-    if (isAdminAll && q.userId && typeof q.userId === "object") {
+    if ((isAdminAll || user.role === "SELLER") && q.userId && typeof q.userId === "object") {
       json.buyer = {
         id: String(q.userId._id),
         name: q.userId.name,
@@ -234,7 +245,7 @@ export const getQuotationDetails = async ({ quotationId, user }) => {
     throw new AppError("Quotation not found.", 404);
   }
 
-  assertQuotationAccess(quotation, user);
+  await assertQuotationAccess(quotation, user);
   await syncExpiryIfNeeded(quotation);
 
   const [customer, company] = await Promise.all([
@@ -312,7 +323,7 @@ export const adminUpdateQuotationStatus = async ({ quotationId, status, notes = 
   }
 
   const nextStatus = String(status || "").toUpperCase();
-  const allowed = new Set(["DRAFT", "SENT", "APPROVED", "REJECTED", "REVISION_REQUESTED", "EXPIRED"]);
+  const allowed = new Set(["DRAFT", "PENDING", "SENT", "APPROVED", "REJECTED", "REVISION_REQUESTED", "EXPIRED"]);
   if (!allowed.has(nextStatus)) {
     throw new AppError(`Invalid quotation status: ${status}`, 400);
   }
@@ -321,6 +332,30 @@ export const adminUpdateQuotationStatus = async ({ quotationId, status, notes = 
   if (nextStatus === "APPROVED" && !quotation.approvedAt) {
     quotation.approvedAt = new Date();
   }
+  if (notes) {
+    quotation.revisionNotes = String(notes).trim();
+  }
+  await quotation.save();
+  return quotation;
+};
+
+/**
+ * Seller responds to a quotation containing their product(s) with pricing/notes or status update.
+ */
+export const sellerRespondToQuotation = async ({ quotationId, user, status, notes = "" }) => {
+  const quotation = await Quotation.findById(quotationId);
+  if (!quotation) {
+    throw new AppError("Quotation not found.", 404);
+  }
+  await assertQuotationAccess(quotation, user);
+
+  const nextStatus = String(status || "SENT").toUpperCase();
+  const allowedForSeller = new Set(["SENT", "REVISION_REQUESTED", "REJECTED"]);
+  if (!allowedForSeller.has(nextStatus)) {
+    throw new AppError("Sellers may update quotation status to SENT, REVISION_REQUESTED, or REJECTED.", 400);
+  }
+
+  quotation.status = nextStatus;
   if (notes) {
     quotation.revisionNotes = String(notes).trim();
   }
@@ -338,7 +373,7 @@ export const requestQuotationRevision = async ({ quotationId, user, payload }) =
     throw new AppError("Quotation not found.", 404);
   }
 
-  assertQuotationAccess(existing, user);
+  await assertQuotationAccess(existing, user);
   await syncExpiryIfNeeded(existing);
 
   if (["APPROVED", "REJECTED", "EXPIRED"].includes(existing.status)) {

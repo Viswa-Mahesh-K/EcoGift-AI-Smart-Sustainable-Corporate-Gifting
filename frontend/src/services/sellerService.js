@@ -64,6 +64,11 @@ const sellerService = {
     return res.data;
   },
 
+  updateOrderDelivery: async (orderId, payload) => {
+    const res = await API.patch(`/seller/orders/${orderId}/delivery`, payload);
+    return res.data;
+  },
+
   getEarnings: async () => {
     const res = await API.get("/seller/earnings");
     return res.data;

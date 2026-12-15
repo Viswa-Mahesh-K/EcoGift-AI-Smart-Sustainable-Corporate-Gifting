@@ -10,7 +10,7 @@ import {
   User
 } from "../models/index.js";
 import { enrichProductsWithStock } from "./productController.js";
-import { updateOrderStatusByAdmin } from "../services/orderService.js";
+import { updateOrderDeliveryByAdmin, updateOrderStatusByAdmin } from "../services/orderService.js";
 import {
   buildSellerGrowthAdvisor,
   generateSellerProductStory
@@ -233,9 +233,13 @@ export const getSellerOrders = async (req, res) => {
 export const updateSellerOrderStatus = async (req, res) => {
   const sellerId = req.user._id;
   const nextStatus = String(req.body.status || "").toUpperCase();
+  const allowedSellerStatuses = ["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "CANCELLED"];
 
-  if (!["PROCESSING", "SHIPPED"].includes(nextStatus)) {
-    throw new AppError("Sellers may only update fulfillment status to PROCESSING or SHIPPED.", 400);
+  if (!allowedSellerStatuses.includes(nextStatus)) {
+    throw new AppError(
+      `Sellers may update fulfillment status to: ${allowedSellerStatuses.join(", ")}.`,
+      400
+    );
   }
 
   const existing = await Order.findOne({ _id: req.params.id, "items.sellerId": sellerId });
@@ -243,7 +247,7 @@ export const updateSellerOrderStatus = async (req, res) => {
     throw new AppError("Order not found for your seller products.", 404);
   }
 
-  if (existing.paymentStatus !== "PAID" && !existing.quotationId) {
+  if (["SHIPPED", "OUT_FOR_DELIVERY"].includes(nextStatus) && existing.paymentStatus !== "PAID" && !existing.quotationId) {
     throw new AppError("Cannot dispatch unpaid direct orders.", 400);
   }
 
@@ -251,6 +255,16 @@ export const updateSellerOrderStatus = async (req, res) => {
     orderId: req.params.id,
     nextStatus
   });
+
+  if (req.body.courierName || req.body.trackingNumber || req.body.deliveryDate || req.body.deliveryNotes) {
+    await updateOrderDeliveryByAdmin({
+      orderId: req.params.id,
+      courierName: req.body.courierName,
+      trackingNumber: req.body.trackingNumber,
+      deliveryDate: req.body.deliveryDate,
+      deliveryNotes: req.body.deliveryNotes
+    });
+  }
 
   await Notification.create({
     userId: updated.userId,
@@ -260,9 +274,37 @@ export const updateSellerOrderStatus = async (req, res) => {
     relatedId: String(updated._id)
   });
 
+  const refreshed = await Order.findById(req.params.id);
   res.status(200).json({
     success: true,
-    message: `Order status updated to ${updated.status}.`,
+    message: `Order status updated to ${refreshed.status}.`,
+    order: refreshed.toJSON(),
+    data: refreshed.toJSON()
+  });
+};
+
+/**
+ * PATCH /api/seller/orders/:id/delivery
+ * Seller updates dispatch courier, tracking number, and estimated delivery date.
+ */
+export const updateSellerOrderDelivery = async (req, res) => {
+  const sellerId = req.user._id;
+  const existing = await Order.findOne({ _id: req.params.id, "items.sellerId": sellerId });
+  if (!existing) {
+    throw new AppError("Order not found for your seller products.", 404);
+  }
+
+  const updated = await updateOrderDeliveryByAdmin({
+    orderId: req.params.id,
+    courierName: req.body.courierName,
+    trackingNumber: req.body.trackingNumber,
+    deliveryDate: req.body.deliveryDate,
+    deliveryNotes: req.body.deliveryNotes
+  });
+
+  res.status(200).json({
+    success: true,
+    message: "Dispatch & delivery details updated.",
     order: updated.toJSON(),
     data: updated.toJSON()
   });

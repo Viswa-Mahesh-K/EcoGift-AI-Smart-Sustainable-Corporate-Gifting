@@ -31,6 +31,10 @@ const emptyForm = {
   material: "",
   sustainabilityScore: 85,
   ecoFriendly: true,
+  isReusable: false,
+  isBiodegradable: false,
+  certification: "",
+  packagingInfo: "100% recyclable FSC-certified kraft box with paper cushioning",
   discountPercentage: 0,
   offerLabel: "",
   minNegotiablePrice: "",
@@ -114,6 +118,10 @@ export default function SellerProducts() {
       material: p.material || "",
       sustainabilityScore: p.sustainabilityScore ?? 85,
       ecoFriendly: Boolean(p.isEcoFriendly ?? true),
+      isReusable: Boolean(p.isReusable),
+      isBiodegradable: Boolean(p.isBiodegradable),
+      certification: p.certification || "",
+      packagingInfo: p.packagingInfo || "100% recyclable FSC-certified kraft box with paper cushioning",
       discountPercentage: p.discountPercentage ?? 0,
       offerLabel: p.offerLabel || "",
       minNegotiablePrice: p.minNegotiablePrice ?? "",
@@ -150,6 +158,10 @@ export default function SellerProducts() {
         fd.append("material", form.material);
         fd.append("sustainabilityScore", String(Number(form.sustainabilityScore) || 85));
         fd.append("ecoFriendly", String(form.ecoFriendly));
+        fd.append("isReusable", String(form.isReusable));
+        fd.append("isBiodegradable", String(form.isBiodegradable));
+        fd.append("certification", form.certification);
+        fd.append("packagingInfo", form.packagingInfo);
         fd.append("discountPercentage", String(Number(form.discountPercentage) || 0));
         fd.append("offerLabel", form.offerLabel);
         if (form.minNegotiablePrice !== "") fd.append("minNegotiablePrice", String(Number(form.minNegotiablePrice)));
@@ -172,6 +184,10 @@ export default function SellerProducts() {
           material: form.material,
           sustainabilityScore: Number(form.sustainabilityScore) || 85,
           ecoFriendly: form.ecoFriendly,
+          isReusable: form.isReusable,
+          isBiodegradable: form.isBiodegradable,
+          certification: form.certification,
+          packagingInfo: form.packagingInfo,
           discountPercentage: Number(form.discountPercentage) || 0,
           offerLabel: form.offerLabel,
           ...(form.minNegotiablePrice !== "" ? { minNegotiablePrice: Number(form.minNegotiablePrice) } : {}),
@@ -465,15 +481,58 @@ export default function SellerProducts() {
             </div>
           )}
 
-          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600 }}>
-            <input
-              type="checkbox"
-              name="ecoFriendly"
-              checked={form.ecoFriendly}
-              onChange={handleChange}
-            />
-            Certified Eco-Friendly Sustainable Product
-          </label>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <div>
+              <label style={{ fontSize: 12.5, fontWeight: 700 }}>Sustainable Packaging Info</label>
+              <input
+                name="packagingInfo"
+                value={form.packagingInfo}
+                onChange={handleChange}
+                placeholder="FSC kraft box, zero-plastic..."
+                style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid var(--border)", marginTop: 4 }}
+              />
+            </div>
+            <div>
+              <label style={{ fontSize: 12.5, fontWeight: 700 }}>Environmental Certification (if verified)</label>
+              <input
+                name="certification"
+                value={form.certification}
+                onChange={handleChange}
+                placeholder="e.g. FSC Certified, GOTS Organic"
+                style={{ width: "100%", padding: 10, borderRadius: 10, border: "1px solid var(--border)", marginTop: 4 }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                name="ecoFriendly"
+                checked={form.ecoFriendly}
+                onChange={handleChange}
+              />
+              Certified Eco-Friendly Sustainable Product
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                name="isReusable"
+                checked={form.isReusable}
+                onChange={handleChange}
+              />
+              Reusable / Refillable
+            </label>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13.5, fontWeight: 600 }}>
+              <input
+                type="checkbox"
+                name="isBiodegradable"
+                checked={form.isBiodegradable}
+                onChange={handleChange}
+              />
+              Biodegradable
+            </label>
+          </div>
 
           <div style={{ display: "flex", gap: 10 }}>
             <button type="submit" className="btn btn-primary" disabled={saving}>

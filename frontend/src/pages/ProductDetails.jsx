@@ -467,9 +467,16 @@ export default function ProductDetails() {
                 style={{ width: `${product.sustainabilityScore || 90}%` }}
               />
             </div>
-            <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--text-subtle)" }}>
-              <strong>Recyclable Packaging:</strong>{" "}
-              {sustainability?.packagingInfo || product.packagingInfo || "100% recyclable FSC kraft box with paper cushioning"}
+            <div style={{ marginTop: 10, fontSize: 12.5, color: "var(--text-subtle)", display: "grid", gap: 4 }}>
+              <div>
+                <strong>Recyclable Packaging:</strong>{" "}
+                {sustainability?.packagingInfo || product.packagingInfo || "100% recyclable FSC kraft box with paper cushioning"}
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                {product.isReusable && <span className="pill-badge">♻ Reusable</span>}
+                {product.isBiodegradable && <span className="pill-badge">🌱 Biodegradable</span>}
+                {product.certification && <span className="pill-badge">✓ {product.certification}</span>}
+              </div>
             </div>
           </div>
 

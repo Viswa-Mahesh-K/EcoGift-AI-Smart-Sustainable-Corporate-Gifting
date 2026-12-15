@@ -41,9 +41,10 @@ const normalizeRequirements = (raw = {}) => {
       : [];
 
   return {
-    query: String(raw.query || raw.preferences || raw.productPreferences || "").trim(),
+    query: String(raw.query || raw.preferences || raw.productPreferences || raw.customRequirements || "").trim(),
     occasion: String(raw.occasion || "").trim(),
     recipientType: String(raw.recipientType || raw.recipient || "").trim(),
+    preferredMaterials: String(raw.preferredMaterials || raw.material || "").trim(),
     sustainabilityPreference: String(raw.sustainabilityPreference || "").trim(),
     personalizationRequirements: String(raw.personalizationRequirements || raw.personalization || "").trim(),
     budgetPerHamper,
@@ -138,7 +139,7 @@ const buildValidatedHamperFromIds = ({
  */
 const runRuleBasedFallback = (reqData, catalog) => {
   const keywords = extractKeywords(
-    `${reqData.query} ${reqData.occasion} ${reqData.recipientType} ${reqData.sustainabilityPreference} ${reqData.personalizationRequirements}`
+    `${reqData.query} ${reqData.occasion} ${reqData.recipientType} ${reqData.preferredMaterials} ${reqData.sustainabilityPreference} ${reqData.personalizationRequirements}`
   );
   const preferredLower = reqData.preferredCategories.map((c) => c.toLowerCase());
 

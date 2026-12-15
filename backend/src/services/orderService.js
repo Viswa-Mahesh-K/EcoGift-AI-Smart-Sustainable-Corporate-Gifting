@@ -19,8 +19,8 @@ import {
 } from "./inventoryService.js";
 import { calculateQuotationPricing } from "./pricingService.js";
 
-const CANCELLABLE_STATUSES = new Set(["PENDING", "APPROVED", "CONFIRMED"]);
-const FULFILLED_STATUSES = new Set(["SHIPPED", "DELIVERED"]);
+const CANCELLABLE_STATUSES = new Set(["PENDING", "APPROVED", "CONFIRMED", "PROCESSING", "PACKED"]);
+const FULFILLED_STATUSES = new Set(["SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"]);
 
 const generateOrderNumber = () => {
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");

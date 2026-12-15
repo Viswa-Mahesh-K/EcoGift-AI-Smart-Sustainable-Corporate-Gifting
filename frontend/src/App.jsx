@@ -43,6 +43,7 @@ import SellerNegotiations from "./seller/SellerNegotiations";
 import SellerOrders from "./seller/SellerOrders";
 import SellerProducts from "./seller/SellerProducts";
 import SellerProfile from "./seller/SellerProfile";
+import SellerQuotations from "./seller/SellerQuotations";
 import SellerReturns from "./seller/SellerReturns";
 
 // Admin pages
@@ -129,6 +130,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={["SELLER"]}>
                 <SellerProducts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/seller/quotations"
+            element={
+              <ProtectedRoute allowedRoles={["SELLER"]}>
+                <SellerQuotations />
               </ProtectedRoute>
             }
           />

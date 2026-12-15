@@ -11,6 +11,7 @@ import {
   getSellerProducts,
   getSellerProfile,
   requestSellerPayout,
+  updateSellerOrderDelivery,
   updateSellerOrderStatus,
   updateSellerProfile
 } from "../controllers/sellerController.js";
@@ -39,10 +40,18 @@ router.patch(
   "/orders/:id/status",
   [
     param("id").isMongoId().withMessage("Invalid order ID."),
-    body("status").isIn(["PROCESSING", "SHIPPED"]).withMessage("Status must be PROCESSING or SHIPPED.")
+    body("status")
+      .isIn(["CONFIRMED", "PROCESSING", "PACKED", "SHIPPED", "OUT_FOR_DELIVERY", "CANCELLED"])
+      .withMessage("Invalid seller fulfillment status.")
   ],
   validateRequest,
   updateSellerOrderStatus
+);
+router.patch(
+  "/orders/:id/delivery",
+  [param("id").isMongoId().withMessage("Invalid order ID.")],
+  validateRequest,
+  updateSellerOrderDelivery
 );
 
 router.get("/earnings", getSellerEarnings);

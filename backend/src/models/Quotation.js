@@ -3,6 +3,7 @@ import { createSchemaOptions } from "./schemaOptions.js";
 
 export const QUOTATION_STATUSES = [
   "DRAFT",
+  "PENDING",
   "SENT",
   "APPROVED",
   "REJECTED",

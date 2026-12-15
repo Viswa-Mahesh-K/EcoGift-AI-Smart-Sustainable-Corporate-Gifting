@@ -8,7 +8,8 @@ import {
   handleAdminUpdateQuotationStatus,
   handleApproveQuotation,
   handleRejectQuotation,
-  handleRequestRevision
+  handleRequestRevision,
+  handleSellerRespondQuotation
 } from "../controllers/quotationController.js";
 import { authenticate } from "../middleware/authMiddleware.js";
 import { authorizeRoles } from "../middleware/roleMiddleware.js";
@@ -87,6 +88,17 @@ router.put("/:id/reject", idValidation, validateRequest, handleRejectQuotation);
 
 router.patch("/:id/revision", revisionValidation, validateRequest, handleRequestRevision);
 router.put("/:id/revision", revisionValidation, validateRequest, handleRequestRevision);
+
+router.patch(
+  "/:id/respond",
+  authorizeRoles("SELLER", "ADMIN"),
+  [
+    ...idValidation,
+    body("status").optional().isString()
+  ],
+  validateRequest,
+  handleSellerRespondQuotation
+);
 
 router.patch(
   "/:id/status",
